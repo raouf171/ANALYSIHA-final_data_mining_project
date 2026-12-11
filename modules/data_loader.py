@@ -11,7 +11,7 @@ def load_dataset(uploaded_file):
     try:
         # CSV
         if file_name.endswith(".csv"):
-            df = pd.read_csv(uploaded_file)
+            df = pd.read_csv(uploaded_file, sep=None, engine="python")
 
         # Excel
         elif file_name.endswith((".xlsx", ".xls")):
