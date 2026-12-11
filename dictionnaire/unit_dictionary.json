@@ -1,0 +1,195 @@
+{
+  "currency": {
+    "DA": "DZD", "DZ": "DZD", "DZD": "DZD", "DINAR": "DZD", "DINARS": "DZD",
+    "DINAR ALGERIEN": "DZD", "DINARS ALGERIENS": "DZD", "DINAR ALGÉRIEN": "DZD", "DINARS ALGÉRIENS": "DZD",
+    "ALGERIAN DINAR": "DZD", "ALGERIAN DINARS": "DZD", "DZ DINAR": "DZD", "DJ": "DZD", "د.ج": "DZD", "دج": "DZD",
+    "EUR": "EUR", "EURO": "EUR", "EUROS": "EUR", "€": "EUR",
+    "USD": "USD", "US DOLLAR": "USD", "US DOLLARS": "USD", "DOLLAR AMERICAIN": "USD", "DOLLARS AMERICAINS": "USD",
+    "DOLLAR": "USD", "DOLLARS": "USD", "$": "USD", "US$": "USD",
+    "GBP": "GBP", "POUND": "GBP", "POUNDS": "GBP", "POUND STERLING": "GBP", "LIVRE STERLING": "GBP", "£": "GBP",
+    "CAD": "CAD", "CANADIAN DOLLAR": "CAD", "CANADIAN DOLLARS": "CAD", "C$": "CAD", "CA$": "CAD",
+    "AUD": "AUD", "AUSTRALIAN DOLLAR": "AUD", "AUSTRALIAN DOLLARS": "AUD", "A$": "AUD", "AU$": "AUD",
+    "NZD": "NZD", "NEW ZEALAND DOLLAR": "NZD", "NZ$": "NZD",
+    "CHF": "CHF", "SWISS FRANC": "CHF", "SWISS FRANCS": "CHF", "FRANC SUISSE": "CHF", "FRANCS SUISSES": "CHF",
+    "MAD": "MAD", "MOROCCAN DIRHAM": "MAD", "DIRHAM MAROCAIN": "MAD", "DH": "MAD",
+    "TND": "TND", "TUNISIAN DINAR": "TND", "DINAR TUNISIEN": "TND",
+    "LYD": "LYD", "LIBYAN DINAR": "LYD", "DINAR LIBYEN": "LYD",
+    "EGP": "EGP", "EGYPTIAN POUND": "EGP", "LIVRE EGYPTIENNE": "EGP", "LE": "EGP",
+    "MRU": "MRU", "OUGUIYA": "MRU", "OUGUIYAS": "MRU",
+    "SAR": "SAR", "SAUDI RIYAL": "SAR", "RIYAL SAOUDIEN": "SAR",
+    "QAR": "QAR", "QATARI RIYAL": "QAR",
+    "AED": "AED", "DIRHAM": "AED", "DIRHAMS": "AED", "UAE DIRHAM": "AED",
+    "KWD": "KWD", "KUWAITI DINAR": "KWD",
+    "BHD": "BHD", "BAHRAINI DINAR": "BHD",
+    "OMR": "OMR", "OMANI RIAL": "OMR",
+    "JOD": "JOD", "JORDANIAN DINAR": "JOD",
+    "TRY": "TRY", "TURKISH LIRA": "TRY", "LIRA": "TRY", "₺": "TRY",
+    "JPY": "JPY", "YEN": "JPY", "JP¥": "JPY", "¥": "JPY",
+    "CNY": "CNY", "RMB": "CNY", "YUAN": "CNY", "RENMINBI": "CNY", "CN¥": "CNY",
+    "INR": "INR", "RUPEE": "INR", "RUPEES": "INR", "INDIAN RUPEE": "INR", "₹": "INR",
+    "PKR": "PKR", "PAKISTANI RUPEE": "PKR",
+    "RUB": "RUB", "ROUBLE": "RUB", "RUBLE": "RUB", "RUBLES": "RUB", "₽": "RUB",
+    "KRW": "KRW", "WON": "KRW", "₩": "KRW",
+    "BRL": "BRL", "REAL": "BRL", "R$": "BRL",
+    "MXN": "MXN", "MEXICAN PESO": "MXN",
+    "ZAR": "ZAR", "RAND": "ZAR",
+    "NGN": "NGN", "NAIRA": "NGN", "₦": "NGN",
+    "XOF": "XOF", "XAF": "XAF", "FCFA": "XOF", "CFA": "XOF", "CFA FRANC": "XOF",
+    "SEK": "SEK", "NOK": "NOK", "DKK": "DKK", "PLN": "PLN", "ZLOTY": "PLN",
+    "SGD": "SGD", "S$": "SGD", "HKD": "HKD", "HK$": "HKD", "ILS": "ILS", "₪": "ILS"
+  },
+
+  "distance": {
+    "KM": "km", "KMS": "km", "KILOMETER": "km", "KILOMETERS": "km", "KILOMETRE": "km", "KILOMETRES": "km",
+    "KILOMÈTRE": "km", "KILOMÈTRES": "km",
+    "M": "m", "MT": "m", "MTR": "m", "MTRS": "m", "METER": "m", "METERS": "m", "METRE": "m", "METRES": "m",
+    "MÈTRE": "m", "MÈTRES": "m",
+    "DM": "dm", "DECIMETER": "dm", "DECIMETERS": "dm", "DECIMETRE": "dm", "DECIMETRES": "dm",
+    "CM": "cm", "CENTIMETER": "cm", "CENTIMETERS": "cm", "CENTIMETRE": "cm", "CENTIMETRES": "cm",
+    "CENTIMÈTRE": "cm", "CENTIMÈTRES": "cm",
+    "MM": "mm", "MILLIMETER": "mm", "MILLIMETERS": "mm", "MILLIMETRE": "mm", "MILLIMETRES": "mm",
+    "MILLIMÈTRE": "mm", "MILLIMÈTRES": "mm",
+    "MICROMETER": "µm", "MICROMETRE": "µm", "MICRON": "µm", "MICRONS": "µm", "UM": "µm", "µM": "µm",
+    "MI": "mi", "MILE": "mi", "MILES": "mi",
+    "NMI": "nmi", "NAUTICAL MILE": "nmi", "NAUTICAL MILES": "nmi", "MILLE NAUTIQUE": "nmi",
+    "FT": "ft", "FOOT": "ft", "FEET": "ft", "PIED": "ft", "PIEDS": "ft",
+    "IN": "in", "INCH": "in", "INCHES": "in", "POUCE": "in", "POUCES": "in",
+    "YD": "yd", "YARD": "yd", "YARDS": "yd"
+  },
+
+  "weight": {
+    "KG": "kg", "KGS": "kg", "KILO": "kg", "KILOS": "kg", "KILOGRAM": "kg", "KILOGRAMS": "kg",
+    "KILOGRAMME": "kg", "KILOGRAMMES": "kg",
+    "G": "g", "GR": "g", "GRAM": "g", "GRAMS": "g", "GRAMME": "g", "GRAMMES": "g",
+    "MG": "mg", "MILLIGRAM": "mg", "MILLIGRAMS": "mg", "MILLIGRAMME": "mg", "MILLIGRAMMES": "mg",
+    "µG": "µg", "UG": "µg", "MCG": "µg", "MICROGRAM": "µg", "MICROGRAMS": "µg",
+    "LB": "lb", "LBS": "lb", "POUND": "lb", "POUNDS": "lb",
+    "OZ": "oz", "OUNCE": "oz", "OUNCES": "oz",
+    "Q": "q", "QUINTAL": "q", "QUINTAUX": "q",
+    "T": "t", "TON": "t", "TONS": "t", "TONNE": "t", "TONNES": "t", "METRIC TON": "t", "METRIC TONS": "t"
+  },
+
+  "volume": {
+    "L": "L", "LT": "L", "LTR": "L", "LITER": "L", "LITERS": "L", "LITRE": "L", "LITRES": "L",
+    "ML": "mL", "MILLILITER": "mL", "MILLILITERS": "mL", "MILLILITRE": "mL", "MILLILITRES": "mL",
+    "CL": "cL", "CENTILITER": "cL", "CENTILITRE": "cL", "CENTILITRES": "cL",
+    "DL": "dL", "DECILITER": "dL", "DECILITRE": "dL", "DECILITRES": "dL",
+    "HL": "hL", "HECTOLITER": "hL", "HECTOLITRE": "hL", "HECTOLITRES": "hL",
+    "KL": "kL", "KILOLITER": "kL", "KILOLITRE": "kL",
+    "M3": "m³", "M^3": "m³", "M³": "m³", "CUBIC METER": "m³", "CUBIC METERS": "m³", "MÈTRE CUBE": "m³", "METRE CUBE": "m³",
+    "CM3": "cm³", "CM^3": "cm³", "CM³": "cm³", "CC": "cm³",
+    "GAL": "gal", "GALLON": "gal", "GALLONS": "gal",
+    "FL OZ": "fl oz", "FLOZ": "fl oz", "FLUID OUNCE": "fl oz", "FLUID OUNCES": "fl oz",
+    "PT": "pt", "PINT": "pt", "PINTS": "pt",
+    "QT": "qt", "QUART": "qt", "QUARTS": "qt",
+    "BBL": "bbl", "BARREL": "bbl", "BARRELS": "bbl", "BARIL": "bbl", "BARILS": "bbl"
+  },
+
+  "area": {
+    "M2": "m²", "M^2": "m²", "M²": "m²", "SQM": "m²", "SQ M": "m²", "SQ.M": "m²",
+    "SQUARE METER": "m²", "SQUARE METERS": "m²", "SQUARE METRE": "m²", "SQUARE METRES": "m²",
+    "METRE CARRE": "m²", "METRES CARRES": "m²", "MÈTRE CARRÉ": "m²", "MÈTRES CARRÉS": "m²",
+    "KM2": "km²", "KM^2": "km²", "KM²": "km²", "SQKM": "km²", "SQ KM": "km²",
+    "DM2": "dm²", "DM^2": "dm²", "DM²": "dm²",
+    "CM2": "cm²", "CM^2": "cm²", "CM²": "cm²",
+    "MM2": "mm²", "MM^2": "mm²", "MM²": "mm²",
+    "HA": "ha", "HECTARE": "ha", "HECTARES": "ha",
+    "ACRE": "acre", "ACRES": "acre",
+    "FT2": "ft²", "FT^2": "ft²", "FT²": "ft²", "SQFT": "ft²", "SQ FT": "ft²", "SQUARE FEET": "ft²", "SQUARE FOOT": "ft²",
+    "IN2": "in²", "IN^2": "in²", "IN²": "in²",
+    "YD2": "yd²", "YD^2": "yd²", "YD²": "yd²",
+    "MI2": "mi²", "MI^2": "mi²", "MI²": "mi²", "SQ MI": "mi²"
+  },
+
+  "temperature": {
+    "C": "°C", "°C": "°C", "℃": "°C", "DEG C": "°C", "DEGREE C": "°C", "DEGREES C": "°C",
+    "CELSIUS": "°C", "DEGREE CELSIUS": "°C", "DEGREES CELSIUS": "°C", "DEGRE CELSIUS": "°C",
+    "DEGRÉ CELSIUS": "°C", "DEGRÉS CELSIUS": "°C", "DEGRES CELSIUS": "°C",
+    "F": "°F", "°F": "°F", "℉": "°F", "DEG F": "°F", "DEGREE F": "°F", "DEGREES F": "°F",
+    "FAHRENHEIT": "°F", "DEGREE FAHRENHEIT": "°F", "DEGREES FAHRENHEIT": "°F",
+    "K": "K", "KELVIN": "K", "KELVINS": "K"
+  },
+
+  "speed": {
+    "KM/H": "km/h", "KPH": "km/h", "KMH": "km/h", "KMPH": "km/h", "KM/HR": "km/h", "KM PER HOUR": "km/h",
+    "KILOMETERS PER HOUR": "km/h", "KILOMETRES PER HOUR": "km/h", "KILOMÈTRES PAR HEURE": "km/h",
+    "M/S": "m/s", "MPS": "m/s", "METER PER SECOND": "m/s", "METERS PER SECOND": "m/s", "MÈTRES PAR SECONDE": "m/s",
+    "KM/S": "km/s",
+    "MPH": "mph", "MI/H": "mph", "MI/HR": "mph", "MILES PER HOUR": "mph",
+    "FT/S": "ft/s", "FPS": "ft/s",
+    "KN": "kn", "KNOT": "kn", "KNOTS": "kn", "NOEUD": "kn", "NOEUDS": "kn", "NŒUD": "kn", "NŒUDS": "kn"
+  },
+
+  "duration": {
+    "MS": "ms", "MSEC": "ms", "MILLISECOND": "ms", "MILLISECONDS": "ms", "MILLISECONDE": "ms", "MILLISECONDES": "ms",
+    "S": "s", "SEC": "s", "SECS": "s", "SECOND": "s", "SECONDS": "s", "SECONDE": "s", "SECONDES": "s",
+    "MIN": "min", "MINS": "min", "MINUTE": "min", "MINUTES": "min",
+    "H": "h", "HR": "h", "HRS": "h", "HOUR": "h", "HOURS": "h", "HEURE": "h", "HEURES": "h",
+    "D": "day", "DAY": "day", "DAYS": "day", "JOUR": "day", "JOURS": "day",
+    "WK": "week", "WKS": "week", "WEEK": "week", "WEEKS": "week", "SEMAINE": "week", "SEMAINES": "week",
+    "MO": "month", "MTH": "month", "MTHS": "month", "MONTH": "month", "MONTHS": "month", "MOIS": "month",
+    "QTR": "quarter", "QUARTER": "quarter", "QUARTERS": "quarter", "TRIMESTRE": "quarter", "TRIMESTRES": "quarter",
+    "Y": "year", "YR": "year", "YRS": "year", "YEAR": "year", "YEARS": "year",
+    "AN": "year", "ANS": "year", "ANNEE": "year", "ANNEES": "year", "ANNÉE": "year", "ANNÉES": "year",
+    "DECADE": "decade", "DECADES": "decade", "DÉCENNIE": "decade", "DÉCENNIES": "decade"
+  },
+
+  "percentage": {
+    "%": "%", "％": "%", "PERCENT": "%", "PERCENTAGE": "%", "PCT": "%",
+    "POURCENT": "%", "POURCENTS": "%", "POURCENTAGE": "%", "POUR CENT": "%",
+    "‰": "‰", "PERMILLE": "‰", "PER MILLE": "‰", "POUR MILLE": "‰"
+  },
+
+  "data_size": {
+    "BIT": "bit", "BITS": "bit",
+    "B": "B", "BYTE": "B", "BYTES": "B", "O": "B", "OCTET": "B", "OCTETS": "B",
+    "KB": "KB", "KO": "KB", "KILOBYTE": "KB", "KILOBYTES": "KB", "KILOOCTET": "KB", "KILOOCTETS": "KB",
+    "MB": "MB", "MO": "MB", "MEGABYTE": "MB", "MEGABYTES": "MB", "MÉGAOCTET": "MB", "MÉGAOCTETS": "MB",
+    "GB": "GB", "GO": "GB", "GIGABYTE": "GB", "GIGABYTES": "GB", "GIGAOCTET": "GB", "GIGAOCTETS": "GB",
+    "TB": "TB", "TO": "TB", "TERABYTE": "TB", "TERABYTES": "TB", "TÉRAOCTET": "TB", "TÉRAOCTETS": "TB",
+    "PB": "PB", "PO": "PB", "PETABYTE": "PB", "PETABYTES": "PB",
+    "KIB": "KiB", "MIB": "MiB", "GIB": "GiB", "TIB": "TiB"
+  },
+
+  "energy": {
+    "J": "J", "JOULE": "J", "JOULES": "J",
+    "KJ": "kJ", "KILOJOULE": "kJ", "KILOJOULES": "kJ",
+    "MJ": "MJ", "MEGAJOULE": "MJ", "MEGAJOULES": "MJ",
+    "WH": "Wh", "WATT-HOUR": "Wh", "WATT HOUR": "Wh",
+    "KWH": "kWh", "KILOWATT-HOUR": "kWh", "KILOWATT HOUR": "kWh", "KILOWATT-HOURS": "kWh", "KILOWATTHEURE": "kWh",
+    "MWH": "MWh", "MEGAWATT-HOUR": "MWh", "MEGAWATT HOUR": "MWh",
+    "CAL": "cal",
+    "KCAL": "kcal", "CALORIE": "kcal", "CALORIES": "kcal", "KILOCALORIE": "kcal", "KILOCALORIES": "kcal",
+    "BTU": "BTU"
+  },
+
+  "power": {
+    "W": "W", "WATT": "W", "WATTS": "W",
+    "KW": "kW", "KILOWATT": "kW", "KILOWATTS": "kW",
+    "MW": "MW", "MEGAWATT": "MW", "MEGAWATTS": "MW",
+    "GW": "GW", "GIGAWATT": "GW", "GIGAWATTS": "GW",
+    "HP": "hp", "BHP": "hp", "HORSEPOWER": "hp",
+    "CV": "CV", "CH": "CV", "CHEVAL": "CV", "CHEVAUX": "CV"
+  },
+
+  "pressure": {
+    "PA": "Pa", "PASCAL": "Pa", "PASCALS": "Pa",
+    "HPA": "hPa", "HECTOPASCAL": "hPa", "HECTOPASCALS": "hPa",
+    "KPA": "kPa", "KILOPASCAL": "kPa", "KILOPASCALS": "kPa",
+    "MPA": "MPa", "MEGAPASCAL": "MPa", "MEGAPASCALS": "MPa",
+    "BAR": "bar", "BARS": "bar",
+    "MBAR": "mbar", "MILLIBAR": "mbar", "MILLIBARS": "mbar",
+    "PSI": "psi",
+    "ATM": "atm", "ATMOSPHERE": "atm", "ATMOSPHERES": "atm",
+    "MMHG": "mmHg", "MM HG": "mmHg",
+    "TORR": "Torr"
+  },
+
+  "frequency": {
+    "HZ": "Hz", "HERTZ": "Hz",
+    "KHZ": "kHz", "KILOHERTZ": "kHz",
+    "MHZ": "MHz", "MEGAHERTZ": "MHz",
+    "GHZ": "GHz", "GIGAHERTZ": "GHz",
+    "RPM": "rpm", "TR/MIN": "rpm", "TOURS/MIN": "rpm"
+  }
+}

@@ -1,0 +1,69 @@
+{
+  "price": "currency", "unit_price": "currency", "selling_price": "currency", "sale_price": "currency",
+  "purchase_price": "currency", "original_price": "currency", "discounted_price": "currency", "list_price": "currency",
+  "retail_price": "currency", "wholesale_price": "currency", "market_price": "currency", "base_price": "currency",
+  "final_price": "currency", "min_price": "currency", "max_price": "currency", "avg_price": "currency",
+  "stock_price": "currency", "open_price": "currency", "close_price": "currency", "high_price": "currency",
+  "low_price": "currency",
+  "cost": "currency", "unit_cost": "currency", "total_cost": "currency", "shipping_cost": "currency",
+  "production_cost": "currency", "maintenance_cost": "currency",
+  "salary": "currency", "monthly_salary": "currency", "annual_salary": "currency", "gross_salary": "currency",
+  "net_salary": "currency", "base_salary": "currency", "bonus": "currency", "wage": "currency",
+  "hourly_wage": "currency", "income": "currency", "net_income": "currency", "gross_income": "currency",
+  "revenue": "currency", "total_revenue": "currency", "sales": "currency", "total_sales": "currency",
+  "profit": "currency", "net_profit": "currency", "gross_profit": "currency", "loss": "currency",
+  "amount": "currency", "total_amount": "currency", "subtotal": "currency", "grand_total": "currency",
+  "balance": "currency", "deposit": "currency", "withdrawal": "currency", "payment": "currency",
+  "payment_amount": "currency", "refund": "currency", "refund_amount": "currency",
+  "tax": "currency", "tax_amount": "currency", "vat": "currency", "discount": "currency",
+  "discount_amount": "currency", "commission": "currency", "fee": "currency", "shipping_fee": "currency",
+  "rent": "currency", "rent_amount": "currency", "loan_amount": "currency", "debt": "currency",
+  "budget": "currency", "expense": "currency", "expenses": "currency", "market_cap": "currency",
+  "prix": "currency", "prix_unitaire": "currency", "prix_vente": "currency", "prix_achat": "currency",
+  "cout": "currency", "salaire": "currency", "montant": "currency", "montant_total": "currency",
+  "solde": "currency", "remise": "currency", "frais": "currency", "revenu": "currency",
+  "benefice": "currency", "chiffre_affaires": "currency", "loyer": "currency",
+
+  "distance": "distance", "length": "distance", "height": "distance", "width": "distance", "depth": "distance",
+  "thickness": "distance", "diameter": "distance", "radius": "distance", "circumference": "distance",
+  "perimeter": "distance", "altitude": "distance", "elevation": "distance", "mileage": "distance",
+  "kilometrage": "distance", "hauteur": "distance", "longueur": "distance", "largeur": "distance",
+  "profondeur": "distance",
+
+  "weight": "weight", "net_weight": "weight", "gross_weight": "weight", "mass": "weight",
+  "poids": "weight", "masse": "weight",
+
+  "volume": "volume", "capacity": "volume", "fuel_capacity": "volume", "tank_capacity": "volume",
+  "capacite": "volume",
+
+  "area": "area", "floor_area": "area", "living_area": "area", "surface": "area", "superficie": "area",
+
+  "temperature": "temperature", "body_temperature": "temperature",
+
+  "speed": "speed", "max_speed": "speed", "avg_speed": "speed", "wind_speed": "speed", "vitesse": "speed",
+
+  "duration": "duration", "elapsed_time": "duration", "delivery_time": "duration", "response_time": "duration",
+  "processing_time": "duration", "wait_time": "duration", "session_duration": "duration",
+  "runtime": "duration", "lead_time": "duration", "duree": "duration",
+
+  "percentage": "percentage", "percent": "percentage", "discount_percentage": "percentage",
+  "tax_percentage": "percentage", "humidity": "percentage", "humidity_percentage": "percentage",
+  "success_rate": "percentage", "conversion_rate": "percentage", "churn_rate": "percentage",
+  "bounce_rate": "percentage", "click_through_rate": "percentage", "ctr": "percentage",
+  "growth_rate": "percentage", "inflation_rate": "percentage", "unemployment_rate": "percentage",
+  "tax_rate": "percentage", "discount_rate": "percentage", "attendance_rate": "percentage",
+  "occupancy_rate": "percentage", "interest_rate": "percentage", "profit_margin": "percentage",
+  "accuracy": "percentage", "pourcentage": "percentage", "taux": "percentage",
+  "taux_interet": "percentage", "taux_reussite": "percentage",
+
+  "file_size": "data_size", "memory": "data_size", "ram": "data_size", "storage": "data_size",
+  "disk_space": "data_size", "storage_capacity": "data_size", "memory_size": "data_size",
+
+  "energy": "energy", "energy_consumption": "energy", "calories": "energy",
+
+  "power": "power", "horsepower": "power",
+
+  "pressure": "pressure",
+
+  "frequency": "frequency"
+}
