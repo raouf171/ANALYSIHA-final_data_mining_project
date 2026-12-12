@@ -113,6 +113,8 @@ if st.button("Split Dataset (80/20)"):
         "numeric_cols", "categorical_cols",
         "imputation_report", "imputation_notice",
         "imputation_error",
+        "knn_model", "nb_pipeline", "nb_cat_model", "nb_classes",
+        "c45_model", "cart_model",
     ]
 
     for key in result_keys:

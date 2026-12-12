@@ -6,10 +6,9 @@ import pandas as pd
 import streamlit as st
 
 sys.path.append(os.path.dirname(os.path.dirname(__file__)))
+from modules.mixed_nb import MixedNaiveBayesPipeline
 from modules.navigation import render_page_nav
 from modules.performance_table import render_performance_table
-from scipy.special import logsumexp
-from sklearn.impute import SimpleImputer
 from sklearn.metrics import (
     ConfusionMatrixDisplay,
     accuracy_score,
@@ -20,8 +19,7 @@ from sklearn.metrics import (
     recall_score,
     roc_curve,
 )
-from sklearn.naive_bayes import CategoricalNB, GaussianNB
-from sklearn.preprocessing import LabelEncoder, label_binarize
+from sklearn.preprocessing import label_binarize
 
 
 st.title("Naïve Bayes — Mixed (GaussianNB + CategoricalNB)")
@@ -89,135 +87,30 @@ st.write("Testing data dimensions:", X_test.shape)
 
 
 # --------------------------------------------------
-# 3. Feature Preparation Helpers (Train-Only Fit)
-# --------------------------------------------------
-
-def prepare_numeric_data(X_tr, X_te, columns):
-    imputer = SimpleImputer(strategy="median")
-    X_tr_num = imputer.fit_transform(X_tr[columns].astype(float))
-    X_te_num = imputer.transform(X_te[columns].astype(float))
-    return X_tr_num, X_te_num, imputer
-
-
-def encode_categorical_data(X_tr, X_te, columns):
-    X_train_encoded = X_tr[columns].copy()
-    X_test_encoded = X_te[columns].copy()
-
-    encoders = {}
-    category_counts = []
-
-    for col in columns:
-        X_train_encoded[col] = X_train_encoded[col].astype("string")
-        X_test_encoded[col] = X_test_encoded[col].astype("string")
-
-        # Replace missing values using training mode (fallback if not imputed yet)
-        mode_values = X_train_encoded[col].mode(dropna=True)
-        fill_value = mode_values.iloc[0] if len(mode_values) > 0 else "__MISSING__"
-
-        X_train_encoded[col] = X_train_encoded[col].fillna(fill_value)
-        X_test_encoded[col] = X_test_encoded[col].fillna(fill_value)
-
-        encoder = LabelEncoder()
-        X_train_encoded[col] = encoder.fit_transform(X_train_encoded[col])
-
-        # Handle categories not seen during training
-        mapping = {
-            category: index
-            for index, category in enumerate(encoder.classes_)
-        }
-
-        X_test_encoded[col] = (
-            X_test_encoded[col]
-            .map(mapping)
-            .fillna(len(encoder.classes_))
-            .astype(int)
-        )
-
-        encoders[col] = encoder
-        category_counts.append(len(encoder.classes_) + 1)
-
-    return (
-        X_train_encoded.astype(int),
-        X_test_encoded.astype(int),
-        encoders,
-        category_counts,
-    )
-
-
-def train_and_predict_mixed_nb(X_tr, X_te, y_tr, num_cols, cat_cols):
-    gnb = None
-    cnb = None
-    num_imputer = None
-    encoders = {}
-    category_counts = []
-
-    if num_cols:
-        X_tr_num, X_te_num, num_imputer = prepare_numeric_data(X_tr, X_te, num_cols)
-        gnb = GaussianNB()
-        gnb.fit(X_tr_num, y_tr)
-
-    if cat_cols:
-        X_tr_cat, X_te_cat, encoders, category_counts = encode_categorical_data(
-            X_tr, X_te, cat_cols
-        )
-        X_tr_cat_arr = X_tr_cat.to_numpy(dtype=int)
-        X_te_cat_arr = X_te_cat.to_numpy(dtype=int)
-        cnb = CategoricalNB(min_categories=np.array(category_counts))
-        cnb.fit(X_tr_cat_arr, y_tr)
-
-    if gnb is not None and cnb is not None:
-        classes = gnb.classes_
-        jll_num = gnb._joint_log_likelihood(np.asarray(X_te_num, dtype=float))
-        jll_cat = cnb._joint_log_likelihood(X_te_cat_arr)
-        # Both jll_num and jll_cat include log P(Class); subtract it once so P(Class) is not double-counted
-        log_prior = np.log(gnb.class_prior_)
-        combined_jll = jll_num + jll_cat - log_prior
-        log_proba = combined_jll - logsumexp(combined_jll, axis=1, keepdims=True)
-        y_proba = np.exp(log_proba)
-        y_pred = classes[np.argmax(combined_jll, axis=1)]
-    elif gnb is not None:
-        classes = gnb.classes_
-        y_pred = gnb.predict(X_te_num)
-        y_proba = gnb.predict_proba(X_te_num)
-    else:
-        classes = cnb.classes_
-        y_pred = cnb.predict(X_te_cat_arr)
-        y_proba = cnb.predict_proba(X_te_cat_arr)
-
-    return {
-        "gnb": gnb,
-        "cnb": cnb,
-        "num_imputer": num_imputer,
-        "encoders": encoders,
-        "category_counts": category_counts,
-        "classes": classes,
-        "y_pred": y_pred,
-        "y_proba": y_proba,
-    }
-
-
-# --------------------------------------------------
-# 4. Train Naïve Bayes
+# 3. Train Naïve Bayes (Self-Contained Saved Pipeline)
 # --------------------------------------------------
 
 st.subheader(f"Train {model_mode}")
 
 if st.button(f"Train {model_mode}", key="train_mixed_nb"):
-    res = train_and_predict_mixed_nb(
-        X_train, X_test, y_train, numeric_cols, categorical_cols
+    nb_pipeline = MixedNaiveBayesPipeline().fit(
+        X_train, y_train, numeric_cols, categorical_cols
     )
+    y_pred = nb_pipeline.predict(X_test)
+    y_proba = nb_pipeline.predict_proba(X_test)
 
-    st.session_state["nb_model_mode"] = model_mode
-    st.session_state["nb_gnb_model"] = res["gnb"]
-    st.session_state["nb_cat_model"] = res["cnb"]
-    st.session_state["nb_classes"] = res["classes"]
-    st.session_state["nb_cat_predictions"] = res["y_pred"]
-    st.session_state["nb_cat_probabilities"] = res["y_proba"]
-    st.session_state["nb_cat_encoders"] = res["encoders"]
-    st.session_state["nb_cat_category_counts"] = res["category_counts"]
+    st.session_state["nb_pipeline"] = nb_pipeline
+    st.session_state["nb_model_mode"] = nb_pipeline.mode_label
+    st.session_state["nb_gnb_model"] = nb_pipeline.gnb
+    st.session_state["nb_cat_model"] = nb_pipeline.cnb
+    st.session_state["nb_classes"] = nb_pipeline.classes_
+    st.session_state["nb_cat_predictions"] = y_pred
+    st.session_state["nb_cat_probabilities"] = y_proba
+    st.session_state["nb_cat_encoders"] = nb_pipeline.encoders
+    st.session_state["nb_cat_category_counts"] = nb_pipeline.category_counts
     st.session_state["nb_eval_y_test"] = y_test.copy()
 
-    st.success(f"{model_mode} trained successfully!")
+    st.success(f"{nb_pipeline.mode_label} trained successfully!")
 
 
 # --------------------------------------------------

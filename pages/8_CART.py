@@ -406,4 +406,6 @@ if "cart_model" in st.session_state:
 render_page_nav(
     prev_page="pages/7_C45.py",
     prev_label="C4.5",
+    next_page="pages/9_Prediction.py",
+    next_label="Prediction",
 )
