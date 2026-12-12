@@ -1,9 +1,15 @@
 
+import os
+import sys
 import streamlit as st
 import pandas as pd
 import numpy as np
 import matplotlib.pyplot as plt
 import math
+
+sys.path.append(os.path.dirname(os.path.dirname(__file__)))
+from modules.navigation import render_page_nav
+from modules.performance_table import render_performance_table
 
 from sklearn.neighbors import KNeighborsClassifier
 from sklearn.model_selection import cross_val_score
@@ -298,27 +304,12 @@ if "knn_model" in st.session_state:
         zero_division=0
     )
 
-    metrics_df = pd.DataFrame({
-        "Mesure": [
-            "Exactitude (Accuracy)",
-            "Précision (Precision)",
-            "Rappel (Recall)",
-            "F1-Score"
-        ],
-        "Valeur": [
-            accuracy,
-            precision,
-            recall,
-            f1
-        ]
-    })
-
-    st.dataframe(
-        metrics_df.style.format({
-            "Valeur": "{:.4f}"
-        }),
-        use_container_width=True,
-        hide_index=True
+    render_performance_table(
+        accuracy,
+        precision,
+        recall,
+        f1,
+        title=f"Tableau des Mesures de Performance — KNN (k={st.session_state['knn_best_k']})",
     )
 
 
@@ -468,3 +459,10 @@ else:
         "Click 'Find Best k' to train the KNN model "
         "and display its evaluation results."
     )
+
+render_page_nav(
+    prev_page="pages/4_Data_Separation.py",
+    prev_label="Data Separation",
+    next_page="pages/6_Naive_Bayes.py",
+    next_label="Naive Bayes",
+)

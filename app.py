@@ -1,6 +1,7 @@
 
 import streamlit as st
 from modules.data_loader import load_dataset
+from modules.navigation import render_page_nav
 
 st.set_page_config(
     page_title="Data Mining Project",
@@ -69,3 +70,8 @@ with col2:
 
 with col3:
     st.metric("Main Modules", "6")
+
+render_page_nav(
+    next_page="pages/2_Data_Exploration.py",
+    next_label="Data Exploration",
+)

@@ -1,14 +1,73 @@
-
-import streamlit as st
-import pandas as pd
-import numpy as np
 import math
+import os
+import sys
 
-from sklearn.model_selection import train_test_split
+import numpy as np
+import pandas as pd
+import streamlit as st
 from sklearn.compose import ColumnTransformer
-from sklearn.pipeline import Pipeline
 from sklearn.impute import SimpleImputer
-from sklearn.preprocessing import StandardScaler, OneHotEncoder
+from sklearn.model_selection import train_test_split
+from sklearn.pipeline import Pipeline
+from sklearn.preprocessing import OneHotEncoder, StandardScaler
+
+sys.path.append(os.path.dirname(os.path.dirname(__file__)))
+from modules.missing_values import apply_train_only_imputation
+from modules.navigation import render_page_nav
+
+
+def _build_and_fit_preprocessor(
+    X_train: pd.DataFrame,
+    X_test: pd.DataFrame,
+    numeric_cols: list,
+    categorical_cols: list,
+    num_imputer_strategy: str = "median",
+):
+    """Build ColumnTransformer, fit strictly on X_train, and transform both X_train and X_test."""
+    numeric_pipeline = Pipeline([
+        ("imputer", SimpleImputer(strategy=num_imputer_strategy)),
+        ("scaler", StandardScaler()),
+    ])
+
+    categorical_pipeline = Pipeline([
+        ("imputer", SimpleImputer(strategy="most_frequent")),
+        ("encoder", OneHotEncoder(
+            handle_unknown="ignore",
+            sparse_output=False,
+        )),
+    ])
+
+    transformers = []
+    if numeric_cols:
+        transformers.append(("numeric", numeric_pipeline, numeric_cols))
+    if categorical_cols:
+        transformers.append(("categorical", categorical_pipeline, categorical_cols))
+
+    preprocessor = ColumnTransformer(
+        transformers=transformers,
+        remainder="drop",
+    )
+
+    X_train_processed = preprocessor.fit_transform(X_train)
+    X_test_processed = preprocessor.transform(X_test)
+
+    feature_names = preprocessor.get_feature_names_out()
+
+    X_train_df = pd.DataFrame(
+        X_train_processed,
+        columns=feature_names,
+        index=X_train.index,
+    )
+    X_test_df = pd.DataFrame(
+        X_test_processed,
+        columns=feature_names,
+        index=X_test.index,
+    )
+
+    if list(X_train_df.columns) != list(X_test_df.columns):
+        raise ValueError("Training and testing feature columns do not match.")
+
+    return preprocessor, X_train_df, X_test_df
 
 
 st.title("Data Separation & Preprocessing")
@@ -21,7 +80,7 @@ if "df" not in st.session_state:
     st.warning("Please import a dataset first.")
     st.stop()
 
-data = st.session_state["df"].copy()
+data = st.session_state.get("df_processed", st.session_state["df"]).copy()
 
 if data.empty or len(data.columns) < 2:
     st.error("Dataset must contain at least one feature and one target.")
@@ -29,9 +88,19 @@ if data.empty or len(data.columns) < 2:
 
 st.header("1. Select Target Attribute")
 
+cat_target_cols = data.select_dtypes(
+    include=["object", "category", "string", "bool"]
+).columns.tolist()
+
+if not cat_target_cols:
+    st.warning(
+        "No categorical columns found in the dataset. Classification requires a categorical target attribute."
+    )
+    st.stop()
+
 target_col = st.selectbox(
-    "Choose the target column:",
-    data.columns.tolist()
+    "Choose the target column (categorical only):",
+    cat_target_cols
 )
 
 if st.button("Split Dataset (80/20)"):
@@ -41,8 +110,9 @@ if st.button("Split Dataset (80/20)"):
         "X_train", "X_test", "y_train", "y_test",
         "X_train_scaled", "X_test_scaled",
         "preprocessor", "split_target",
-        "duplicate_cols", "high_corr_cols",
-        "numeric_cols", "categorical_cols"
+        "numeric_cols", "categorical_cols",
+        "imputation_report", "imputation_notice",
+        "imputation_error",
     ]
 
     for key in result_keys:
@@ -119,56 +189,7 @@ if st.button("Split Dataset (80/20)"):
         )
 
         # =====================================
-        # 3. REMOVE EXACT DUPLICATE ATTRIBUTES
-        # =====================================
-
-        duplicate_cols = X_train.columns[
-            X_train.T.duplicated()
-        ].tolist()
-
-        X_train = X_train.drop(columns=duplicate_cols)
-        X_test = X_test.drop(columns=duplicate_cols)
-
-        # =====================================
-        # 4. REMOVE HIGHLY CORRELATED ATTRIBUTES
-        # =====================================
-
-        numeric_features = X_train.select_dtypes(
-            include="number"
-        ).columns.tolist()
-
-        correlation_matrix = X_train[numeric_features].corr().abs()
-
-        threshold = 0.95
-        high_corr_set = set()
-
-        columns = correlation_matrix.columns.tolist()
-
-        # Compare each pair once
-        for i in range(len(columns)):
-            for j in range(i + 1, len(columns)):
-
-                correlation = correlation_matrix.iloc[i, j]
-
-                if correlation > threshold:
-                    high_corr_set.add(columns[j])
-
-        # Preserve original column order
-        high_corr_cols = [
-            col for col in columns
-            if col in high_corr_set
-        ]
-
-        X_train = X_train.drop(columns=high_corr_cols)
-        X_test = X_test.drop(columns=high_corr_cols)
-
-        if X_train.shape[1] == 0:
-            raise ValueError(
-                "All features were removed. Check your dataset."
-            )
-
-        # =====================================
-        # 5. DETECT FEATURE TYPES
+        # 3. DETECT FEATURE TYPES
         # =====================================
 
         numeric_cols = X_train.select_dtypes(
@@ -198,77 +219,19 @@ if st.button("Split Dataset (80/20)"):
             )
 
         # =====================================
-        # 6. NUMERICAL PREPROCESSING
+        # 4. FIT PREPROCESSOR ON TRAIN / TRANSFORM TEST
         # =====================================
 
-        numeric_pipeline = Pipeline([
-            ("imputer", SimpleImputer(strategy="median")),
-            ("scaler", StandardScaler())
-        ])
-
-        # =====================================
-        # 7. CATEGORICAL PREPROCESSING
-        # =====================================
-
-        categorical_pipeline = Pipeline([
-            ("imputer", SimpleImputer(strategy="most_frequent")),
-            ("encoder", OneHotEncoder(
-                handle_unknown="ignore",
-                sparse_output=False
-            ))
-        ])
-
-        # =====================================
-        # 8. COMBINE PREPROCESSING
-        # =====================================
-
-        transformers = []
-
-        if numeric_cols:
-            transformers.append(
-                ("numeric", numeric_pipeline, numeric_cols)
-            )
-
-        if categorical_cols:
-            transformers.append(
-                ("categorical", categorical_pipeline, categorical_cols)
-            )
-
-        preprocessor = ColumnTransformer(
-            transformers=transformers,
-            remainder="drop"
+        preprocessor, X_train_processed, X_test_processed = _build_and_fit_preprocessor(
+            X_train,
+            X_test,
+            numeric_cols,
+            categorical_cols,
+            num_imputer_strategy="median",
         )
 
         # =====================================
-        # 9. FIT TRAIN / TRANSFORM TEST
-        # =====================================
-
-        X_train_processed = preprocessor.fit_transform(X_train)
-
-        X_test_processed = preprocessor.transform(X_test)
-
-        feature_names = preprocessor.get_feature_names_out()
-
-        X_train_processed = pd.DataFrame(
-            X_train_processed,
-            columns=feature_names,
-            index=X_train.index
-        )
-
-        X_test_processed = pd.DataFrame(
-            X_test_processed,
-            columns=feature_names,
-            index=X_test.index
-        )
-
-        # Check feature consistency
-        if list(X_train_processed.columns) != list(X_test_processed.columns):
-            raise ValueError(
-                "Training and testing feature columns do not match."
-            )
-
-        # =====================================
-        # 10. SAVE RESULTS
+        # 5. SAVE RESULTS
         # =====================================
 
         st.session_state["X_train"] = X_train
@@ -281,9 +244,6 @@ if st.button("Split Dataset (80/20)"):
         st.session_state["X_test_scaled"] = X_test_processed
 
         st.session_state["preprocessor"] = preprocessor
-
-        st.session_state["duplicate_cols"] = duplicate_cols
-        st.session_state["high_corr_cols"] = high_corr_cols
 
         st.session_state["numeric_cols"] = numeric_cols
         st.session_state["categorical_cols"] = categorical_cols
@@ -305,7 +265,7 @@ if st.button("Split Dataset (80/20)"):
 
 
 # =====================================
-# 11. DISPLAY RESULTS
+# 6. DISPLAY RESULTS
 # =====================================
 
 if st.session_state.get("split_target") == target_col:
@@ -315,6 +275,9 @@ if st.session_state.get("split_target") == target_col:
 
     y_train = st.session_state["y_train"]
     y_test = st.session_state["y_test"]
+
+    numeric_cols = st.session_state["numeric_cols"]
+    categorical_cols = st.session_state["categorical_cols"]
 
     st.header("2. Train / Test Distribution")
 
@@ -327,20 +290,120 @@ if st.session_state.get("split_target") == target_col:
     st.write("Testing dimensions:", X_test.shape)
 
     # =====================================
-    # REDUNDANT ATTRIBUTES
+    # 3. MISSING VALUES TREATMENT (TRAIN-ONLY FIT)
     # =====================================
 
-    st.header("3. Redundant Attribute Removal")
-
-    st.write(
-        "Exact duplicate columns removed:",
-        st.session_state["duplicate_cols"]
+    st.header("3. Missing Values Treatment (Train-Only Fit)")
+    st.caption(
+        "Median / Mean (numerical) and Mode (categorical) are computed strictly on **X_train** "
+        "and used to replace NaN values in both **X_train** and **X_test** to prevent data leakage."
     )
 
-    st.write(
-        "Highly correlated columns removed:",
-        st.session_state["high_corr_cols"]
-    )
+    if st.session_state.get("imputation_error"):
+        st.error(st.session_state["imputation_error"])
+
+    if st.session_state.get("imputation_notice"):
+        st.success(st.session_state["imputation_notice"])
+
+    missing_rows = []
+    for col in numeric_cols + categorical_cols:
+        tr_miss = int(X_train[col].isna().sum())
+        te_miss = int(X_test[col].isna().sum())
+        if tr_miss > 0 or te_miss > 0:
+            missing_rows.append(
+                {
+                    "Column": col,
+                    "Type": "Numerical" if col in numeric_cols else "Categorical",
+                    "Missing in Train": tr_miss,
+                    "Missing in Test": te_miss,
+                }
+            )
+
+    if not missing_rows:
+        st.success("No missing values found in training or testing sets.")
+    else:
+        st.write("Missing values per attribute (before imputation):")
+        st.dataframe(
+            pd.DataFrame(missing_rows),
+            use_container_width=True,
+            hide_index=True,
+        )
+
+        st.subheader("Choose an imputation method")
+
+        imp_col1, imp_col2 = st.columns(2)
+        with imp_col1:
+            numeric_strategy = st.selectbox(
+                "Numerical attributes",
+                ["Median", "Mean", "Remove rows"],
+                key="sep_numeric_strategy",
+            )
+        with imp_col2:
+            categorical_strategy = st.selectbox(
+                "Categorical attributes",
+                ["Most frequent (Mode)", "Remove rows"],
+                key="sep_categorical_strategy",
+            )
+
+        def _apply_imputation_callback():
+            st.session_state["imputation_error"] = None
+            num_strat = st.session_state.get("sep_numeric_strategy", "Median")
+            cat_strat = st.session_state.get("sep_categorical_strategy", "Most frequent (Mode)")
+
+            try:
+                X_tr_new, X_te_new, y_tr_new, y_te_new, report = apply_train_only_imputation(
+                    st.session_state["X_train"],
+                    st.session_state["X_test"],
+                    st.session_state["y_train"],
+                    st.session_state["y_test"],
+                    st.session_state["numeric_cols"],
+                    st.session_state["categorical_cols"],
+                    numeric_strategy=num_strat,
+                    categorical_strategy=cat_strat,
+                )
+
+                if len(X_tr_new) < 2 or len(X_te_new) < 1:
+                    raise ValueError(
+                        "Removing rows left too few samples in train or test set."
+                    )
+
+                sk_num_strategy = "mean" if num_strat == "Mean" else "median"
+                new_prep, X_tr_scaled, X_te_scaled = _build_and_fit_preprocessor(
+                    X_tr_new,
+                    X_te_new,
+                    st.session_state["numeric_cols"],
+                    st.session_state["categorical_cols"],
+                    num_imputer_strategy=sk_num_strategy,
+                )
+
+                st.session_state["X_train"] = X_tr_new
+                st.session_state["X_test"] = X_te_new
+                st.session_state["y_train"] = y_tr_new
+                st.session_state["y_test"] = y_te_new
+                st.session_state["preprocessor"] = new_prep
+                st.session_state["X_train_scaled"] = X_tr_scaled
+                st.session_state["X_test_scaled"] = X_te_scaled
+                st.session_state["imputation_report"] = report
+                st.session_state["imputation_notice"] = (
+                    "Missing values treatment applied (fitted strictly on X_train and applied to X_train & X_test)!"
+                )
+            except (ValueError, TypeError) as e:
+                st.session_state["imputation_error"] = f"Imputation failed: {e}"
+
+        st.button(
+            "Apply Missing Values Treatment (Fit on Train Only)",
+            type="primary",
+            key="apply_train_only_imputation_btn",
+            on_click=_apply_imputation_callback,
+        )
+
+    if st.session_state.get("imputation_report"):
+        st.subheader("Applied Imputation Values (Computed on X_train Only)")
+        st.dataframe(
+            pd.DataFrame(st.session_state["imputation_report"]),
+            use_container_width=True,
+            hide_index=True,
+        )
 
     # =====================================
     # FEATURE TYPES
@@ -350,12 +413,12 @@ if st.session_state.get("split_target") == target_col:
 
     st.write(
         "Numerical features:",
-        st.session_state["numeric_cols"]
+        numeric_cols
     )
 
     st.write(
         "Categorical features:",
-        st.session_state["categorical_cols"]
+        categorical_cols
     )
 
     # =====================================
@@ -386,4 +449,9 @@ if st.session_state.get("split_target") == target_col:
         st.session_state["X_test_scaled"].shape
     )
 
-    
+render_page_nav(
+    prev_page="pages/3_Preprocessing.py",
+    prev_label="Preprocessing",
+    next_page="pages/5_KNN.py",
+    next_label="KNN",
+)

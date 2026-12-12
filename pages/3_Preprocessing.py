@@ -1,8 +1,15 @@
 
+import os
+import sys
 import streamlit as st
 import pandas as pd
 import numpy as np
 import matplotlib.pyplot as plt # graphiques
+import seaborn as sns
+
+sys.path.append(os.path.dirname(os.path.dirname(__file__)))
+from modules.general_info import drop_columns_from_df
+from modules.navigation import render_page_nav
 
 
 st.title("🧹 Data Preprocessing")
@@ -60,124 +67,16 @@ with col3:
 
 st.dataframe(df.head(10), use_container_width=True)
 
-# 3. MISSING VALUES
-
-st.header("2. Missing Values Treatment")
-
-missing = df.isnull().sum()
-missing = missing[missing > 0]
-
-if missing.empty:
-    st.success("No missing values found.")
-else:
-
-    st.write("Missing values per attribute:")
-
-    st.dataframe(
-        missing.rename("Missing Values"),
-        use_container_width=True
-    )
-
-    st.subheader("Choose an imputation method")
-
-    numeric_cols = df.select_dtypes(
-        include=np.number
-    ).columns.tolist()
-
-    categorical_cols = df.select_dtypes(
-        include=["object", "category", "bool"]
-    ).columns.tolist()
-
-    col1, col2 = st.columns(2)
-
-    with col1:
-        numeric_strategy = st.selectbox(
-            "Numerical attributes",
-            ["Median", "Mean", "Remove rows"]
-        )
-
-    with col2:
-        categorical_strategy = st.selectbox(
-            "Categorical attributes",
-            ["Most frequent (Mode)", "Remove rows"]
-        )
-
-if st.button("Apply Missing Values Treatment"):
-
-    new_df = df.copy()
-
-    # Remove rows only for the selected attribute types
-    if numeric_strategy == "Remove rows":
-        new_df = new_df.dropna(subset=numeric_cols)
-
-    if categorical_strategy == "Remove rows":
-        new_df = new_df.dropna(subset=categorical_cols)
-
-    # Impute numerical attributes independently
-    if numeric_strategy != "Remove rows":
-        for c in numeric_cols:
-            if new_df[c].isnull().any():
-                strategy = (
-                    "median" if numeric_strategy == "Median"
-                    else "mean"
-                )
-
-                new_df[c] = new_df[c].fillna(
-                    new_df[c].agg(strategy)
-                )
-
-    # Impute categorical attributes independently
-    if categorical_strategy != "Remove rows":
-        for c in categorical_cols:
-            if new_df[c].isnull().any():
-                mode = new_df[c].mode()
-
-                if not mode.empty:
-                    new_df[c] = new_df[c].fillna(mode[0])
-
-    st.session_state["df_processed"] = new_df
-
-    st.success("Missing values treatment applied!")
-    st.rerun()
-
-
-
-
-# 4. DUPLICATE REMOVAL
-
-
-st.header("3. Duplicate Detection")
-
-duplicate_count = int(df.duplicated().sum())
-
-st.metric("Duplicate Rows", duplicate_count)
-
-if duplicate_count > 0:
-
-    if st.button("Remove Duplicate Rows"):
-
-        new_df = df.drop_duplicates().copy()
-
-        st.session_state["df_processed"] = new_df
-
-        st.success(
-            f"{duplicate_count} duplicate rows removed."
-        )
-
-        st.rerun()
-
-else:
-    st.success("No duplicate rows found.")
-
-
-
-
+st.info(
+    "Missing Values Treatment is performed after the Train/Test split in **Data Separation** "
+    "(median/mean/mode fitted strictly on training data) to prevent data leakage."
+)
 
 # =====================================
-# 5. CATEGORICAL ENCODING
+# 2. CATEGORICAL ENCODING
 # =====================================
 
-st.header("4. Categorical Encoding")
+st.header("2. Categorical Encoding")
 
 cat_cols = df.select_dtypes(
     include=["object", "category", "bool"]
@@ -315,7 +214,7 @@ else:
 # OUTLIER DETECTION
 # =====================================
 
-st.header("5. Outlier Detection")
+st.header("3. Outlier Detection")
 
 numeric_cols = df.select_dtypes(
     include=np.number
@@ -406,42 +305,267 @@ if st.button("Apply Outlier Treatment"):
 
 
 # =====================================
-# FINAL PROCESSED DATASET
+# 4. DESCRIPTIVE STATISTICS
 # =====================================
 
-st.header("6. Final Processed Dataset")
-
-st.write("Dataset after applying preprocessing techniques.")
+st.header("4. Descriptive Statistics")
 
 st.dataframe(
-    st.session_state["df_processed"],
+    df.describe().T,
     use_container_width=True
 )
 
-col1, col2 = st.columns(2)
+# =====================================
+# 5. NUMERICAL ATTRIBUTES DISTRIBUTION
+# =====================================
 
-col1.metric(
-    "Final Rows",
-    st.session_state["df_processed"].shape[0]
+dataset_key = st.session_state.get("dataset_name", "Unknown")
+
+st.header("5. Numerical Attributes Distribution")
+
+num_cols_dist = df.select_dtypes(include=np.number).columns.tolist()
+
+if num_cols_dist:
+    fig, ax = plt.subplots(figsize=(12, 8))
+    df[num_cols_dist].hist(figsize=(12, 8), bins=30)
+    plt.tight_layout()
+    st.pyplot(plt.gcf())
+    plt.close()
+else:
+    st.info("No numerical attributes found.")
+
+# =====================================
+# 6. CATEGORICAL ATTRIBUTES DISTRIBUTION
+# =====================================
+
+st.header("6. Categorical Attributes Distribution")
+st.caption(
+    "Distribution des modalités (valeur unique, effectif et pourcentage) pour tous les attributs catégoriels"
 )
 
-col2.metric(
-    "Final Columns",
-    st.session_state["df_processed"].shape[1]
-)
+cat_cols_dist = df.select_dtypes(
+    include=["object", "category", "string", "bool"]
+).columns.tolist()
 
-st.download_button(
-    label="Download Processed Dataset",
-    data=st.session_state["df_processed"].to_csv(index=False).encode("utf-8"),
-    file_name="processed_dataset.csv",
-    mime="text/csv"
-)
+if cat_cols_dist:
+    for row_start in range(0, len(cat_cols_dist), 2):
+        grid_cols = st.columns(2)
+        for offset, col_name in enumerate(cat_cols_dist[row_start : row_start + 2]):
+            total_rows_cat = int(len(df))
+            missing_count = int(df[col_name].isna().sum())
+            missing_pct = round((missing_count / total_rows_cat) * 100, 1) if total_rows_cat > 0 else 0.0
+            series = df[col_name].dropna()
+            non_null = int(len(series))
+            vc = series.value_counts()
+            total_unique = int(len(vc))
+            top_vc = vc.head(20)
+            truncated = total_unique > 20
 
+            with grid_cols[offset]:
+                with st.container(border=True):
+                    hdr_l, hdr_r = st.columns([1.8, 2.5], vertical_alignment="center")
+                    with hdr_l:
+                        st.markdown(f"**`{col_name}`**")
+                    with hdr_r:
+                        plural = "s" if total_unique > 1 else ""
+                        miss_color = "#dc2626" if missing_count > 0 else "#16a34a"
+                        st.markdown(
+                            f"<div style='text-align:right;font-size:0.82em;line-height:1.4;'>"
+                            f"Total : <b>{non_null:,}</b> · <b>{total_unique}</b> valeur{plural} unique{plural}<br>"
+                            f"<span style='color:{miss_color};'>Manquantes : <b>{missing_count:,} ({missing_pct}%)</b></span>"
+                            f"</div>",
+                            unsafe_allow_html=True,
+                        )
 
+                    list_container = (
+                        st.container(height=280, border=False)
+                        if len(top_vc) > 5
+                        else st.container(border=False)
+                    )
+                    with list_container:
+                        for val, cnt in top_vc.items():
+                            cnt_int = int(cnt)
+                            pct = round((cnt_int / non_null) * 100, 1) if non_null > 0 else 0.0
+                            val_l, val_r = st.columns([3, 1.5])
+                            val_l.markdown(f"`{val}`")
+                            val_r.markdown(
+                                f"<div style='text-align:right;font-family:monospace;font-size:0.85em;'>"
+                                f"<b>{cnt_int:,}</b> <span style='opacity:0.7;'>({pct}%)</span></div>",
+                                unsafe_allow_html=True,
+                            )
+                            st.progress(min(max(pct / 100.0, 0.0), 1.0))
 
+                    if truncated:
+                        st.caption(
+                            f"Affichage du top 20 sur {total_unique} valeurs uniques."
+                        )
+else:
+    st.info("No categorical attributes found.")
 
+# =====================================
+# 7. CORRELATION MATRIX
+# =====================================
 
-# 5. RESET DATASET
+st.header("7. Correlation Matrix")
+
+if len(num_cols_dist) >= 2:
+    corr = df[num_cols_dist].corr()
+
+    fig, ax = plt.subplots(figsize=(11, 7))
+    sns.heatmap(
+        corr,
+        annot=True,
+        fmt=".2f",
+        cmap="coolwarm",
+        center=0,
+        ax=ax,
+    )
+    ax.set_title("Correlation Matrix")
+    st.pyplot(fig)
+    plt.close(fig)
+
+    # Collinear / Highly Correlated Columns Drop Suggestions
+    if st.session_state.get("_corr_dataset_key") != dataset_key:
+        st.session_state["_corr_dataset_key"] = dataset_key
+        st.session_state["dismissed_corr_pairs"] = []
+        st.session_state["corr_completed_drops"] = []
+        st.session_state["corr_drop_notice"] = None
+
+    def _drop_corr_col_cb(pair_info, col_to_drop):
+        updated_df, dropped = drop_columns_from_df(
+            st.session_state["df_processed"], [col_to_drop]
+        )
+        if dropped:
+            st.session_state["df_processed"] = updated_df
+            st.session_state["corr_completed_drops"].append(
+                {
+                    "key": pair_info["key"],
+                    "col_a": pair_info["col_a"],
+                    "col_b": pair_info["col_b"],
+                    "r": pair_info["r"],
+                    "dropped_col": col_to_drop,
+                }
+            )
+            st.session_state["corr_drop_notice"] = (
+                f"Colonne '{col_to_drop}' supprimée."
+            )
+
+    def _ignore_corr_pair_cb(pair_key):
+        if pair_key not in st.session_state["dismissed_corr_pairs"]:
+            st.session_state["dismissed_corr_pairs"].append(pair_key)
+
+    st.subheader("⚠️ Suggestions de suppression — Colonnes fortement corrélées")
+    corr_threshold = st.radio(
+        "Seuil |r| :",
+        options=[0.80, 0.85, 0.90, 0.95],
+        index=1,
+        format_func=lambda x: f"{x:.2f}",
+        horizontal=True,
+        key="corr_threshold_radio",
+    )
+
+    if st.session_state.get("corr_drop_notice"):
+        cn_col, cx_col = st.columns([10, 1], vertical_alignment="center")
+        with cn_col:
+            st.success(st.session_state["corr_drop_notice"])
+        with cx_col:
+            st.button(
+                "✖",
+                key="close_corr_notice_btn",
+                on_click=lambda: st.session_state.__setitem__("corr_drop_notice", None),
+            )
+
+    dismissed_corr = st.session_state.get("dismissed_corr_pairs", [])
+    completed_corr_drops = st.session_state.get("corr_completed_drops", [])
+
+    correlated_pairs = []
+    corr_cols = corr.columns.tolist()
+    for i in range(len(corr_cols)):
+        for j in range(i + 1, len(corr_cols)):
+            r_val = corr.iloc[i, j]
+            if pd.notna(r_val) and np.isfinite(r_val) and abs(float(r_val)) >= corr_threshold:
+                col_a = str(corr_cols[i])
+                col_b = str(corr_cols[j])
+                pair_key = f"{col_a}__{col_b}"
+                if pair_key not in dismissed_corr:
+                    correlated_pairs.append(
+                        {
+                            "key": pair_key,
+                            "col_a": col_a,
+                            "col_b": col_b,
+                            "r": float(r_val),
+                            "abs_r": abs(float(r_val)),
+                        }
+                    )
+    correlated_pairs.sort(key=lambda item: item["abs_r"], reverse=True)
+
+    if not correlated_pairs and not completed_corr_drops:
+        st.success(
+            f"✅ Aucune paire fortement corrélée détectée au seuil |r| ≥ {corr_threshold:.2f}."
+        )
+    else:
+        if correlated_pairs:
+            st.caption(
+                "Les variables redondantes peuvent dégrader KNN et Naive Bayes. "
+                "Choisissez quelle colonne supprimer dans chaque paire (aucune suppression automatique) :"
+            )
+
+        for p_idx, pair in enumerate(correlated_pairs):
+            with st.container(border=True):
+                p_info, p_btn_a, p_btn_b, p_ign = st.columns(
+                    [3.0, 1.8, 1.8, 1.0], vertical_alignment="center"
+                )
+                r_color = "red" if pair["r"] > 0 else "blue"
+                p_info.markdown(
+                    f"`{pair['col_a']}` ↔ `{pair['col_b']}` · :{r_color}[**r = {pair['r']:.2f}**]"
+                )
+                with p_btn_a:
+                    st.button(
+                        f"🗑️ Drop {pair['col_a']}",
+                        key=f"corr_drop_a_{p_idx}_{pair['key']}",
+                        use_container_width=True,
+                        on_click=_drop_corr_col_cb,
+                        args=(pair, pair["col_a"]),
+                    )
+                with p_btn_b:
+                    st.button(
+                        f"🗑️ Drop {pair['col_b']}",
+                        key=f"corr_drop_b_{p_idx}_{pair['key']}",
+                        type="primary",
+                        use_container_width=True,
+                        on_click=_drop_corr_col_cb,
+                        args=(pair, pair["col_b"]),
+                    )
+                with p_ign:
+                    st.button(
+                        "Ignorer",
+                        key=f"corr_ign_{p_idx}_{pair['key']}",
+                        use_container_width=True,
+                        on_click=_ignore_corr_pair_cb,
+                        args=(pair["key"],),
+                    )
+
+        for item in completed_corr_drops:
+            with st.container(border=True):
+                c_left, c_right = st.columns([3.5, 2.0], vertical_alignment="center")
+                a_disp = (
+                    f"~~`{item['col_a']}`~~"
+                    if item["dropped_col"] == item["col_a"]
+                    else f"`{item['col_a']}`"
+                )
+                b_disp = (
+                    f"~~`{item['col_b']}`~~"
+                    if item["dropped_col"] == item["col_b"]
+                    else f"`{item['col_b']}`"
+                )
+                c_left.markdown(f"{a_disp} ↔ {b_disp} · `r = {item['r']:.2f}`")
+                c_right.markdown(
+                    f":green[✅ Done · '{item['dropped_col']}' supprimée]"
+                )
+else:
+    st.info("At least two numerical attributes are required.")
+
+# RESET DATASET
 
 st.divider()
 
@@ -479,3 +603,10 @@ with col3:
     st.metric("Remaining Missing Values", int(df.isnull().sum().sum()))
 
 st.dataframe(df.head(10), use_container_width=True)
+
+render_page_nav(
+    prev_page="pages/2_Data_Exploration.py",
+    prev_label="Data Exploration",
+    next_page="pages/4_Data_Separation.py",
+    next_label="Data Separation",
+)

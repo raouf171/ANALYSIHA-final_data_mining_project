@@ -1,25 +1,30 @@
-
-import streamlit as st
-import pandas as pd
-import numpy as np
+import os
+import sys
 import matplotlib.pyplot as plt
+import numpy as np
+import pandas as pd
+import streamlit as st
 
-from sklearn.naive_bayes import CategoricalNB
-from sklearn.preprocessing import LabelEncoder, label_binarize
-
+sys.path.append(os.path.dirname(os.path.dirname(__file__)))
+from modules.navigation import render_page_nav
+from modules.performance_table import render_performance_table
+from scipy.special import logsumexp
+from sklearn.impute import SimpleImputer
 from sklearn.metrics import (
+    ConfusionMatrixDisplay,
     accuracy_score,
+    auc,
+    confusion_matrix,
+    f1_score,
     precision_score,
     recall_score,
-    f1_score,
-    confusion_matrix,
-    ConfusionMatrixDisplay,
     roc_curve,
-    auc
 )
+from sklearn.naive_bayes import CategoricalNB, GaussianNB
+from sklearn.preprocessing import LabelEncoder, label_binarize
 
 
-st.title("Naïve Bayes - CategoricalNB")
+st.title("Naïve Bayes — Mixed (GaussianNB + CategoricalNB)")
 
 # --------------------------------------------------
 # 1. Check Data
@@ -38,10 +43,12 @@ y_test = st.session_state["y_test"].copy()
 
 
 # --------------------------------------------------
-# 2. Select Categorical Attributes
+# 2. Detect Numerical & Categorical Attributes
 # --------------------------------------------------
 
-st.subheader("Categorical Attributes")
+st.subheader("Detected Feature Types")
+
+numeric_cols = X_train.select_dtypes(include="number").columns.tolist()
 
 categorical_cols = [
     col for col in X_train.columns
@@ -53,51 +60,65 @@ categorical_cols = [
     )
 ]
 
-if not categorical_cols:
-    st.error("No categorical attributes found in the training data.")
+if not numeric_cols and not categorical_cols:
+    st.error("No supported numerical or categorical attributes found in the training data.")
     st.stop()
 
-st.write("Detected categorical attributes:")
-st.write(categorical_cols)
+if numeric_cols and categorical_cols:
+    model_mode = "Mixed Naïve Bayes (GaussianNB + CategoricalNB)"
+    st.info(
+        "**Mixed features detected**: `GaussianNB` will model numerical columns, "
+        "`CategoricalNB` will model categorical columns, and their log-likelihoods will be combined "
+        "without double-counting the class prior $P(C)$."
+    )
+elif numeric_cols:
+    model_mode = "GaussianNB"
+    st.info("**Numerical features only**: using `GaussianNB`.")
+else:
+    model_mode = "CategoricalNB"
+    st.info("**Categorical features only**: using `CategoricalNB`.")
 
-st.write("Training data dimensions:", X_train[categorical_cols].shape)
-st.write("Testing data dimensions:", X_test[categorical_cols].shape)
+col_info1, col_info2 = st.columns(2)
+with col_info1:
+    st.write(f"**Numerical attributes ({len(numeric_cols)}):**", numeric_cols)
+with col_info2:
+    st.write(f"**Categorical attributes ({len(categorical_cols)}):**", categorical_cols)
+
+st.write("Training data dimensions:", X_train.shape)
+st.write("Testing data dimensions:", X_test.shape)
 
 
 # --------------------------------------------------
-# 3. Encode Categorical Attributes
+# 3. Feature Preparation Helpers (Train-Only Fit)
 # --------------------------------------------------
 
-def encode_categorical_data(X_train, X_test, columns):
+def prepare_numeric_data(X_tr, X_te, columns):
+    imputer = SimpleImputer(strategy="median")
+    X_tr_num = imputer.fit_transform(X_tr[columns].astype(float))
+    X_te_num = imputer.transform(X_te[columns].astype(float))
+    return X_tr_num, X_te_num, imputer
 
-    X_train_encoded = X_train[columns].copy()
-    X_test_encoded = X_test[columns].copy()
+
+def encode_categorical_data(X_tr, X_te, columns):
+    X_train_encoded = X_tr[columns].copy()
+    X_test_encoded = X_te[columns].copy()
 
     encoders = {}
     category_counts = []
 
     for col in columns:
-
-        # Convert values to strings
         X_train_encoded[col] = X_train_encoded[col].astype("string")
         X_test_encoded[col] = X_test_encoded[col].astype("string")
 
-        # Replace missing values using training mode
+        # Replace missing values using training mode (fallback if not imputed yet)
         mode_values = X_train_encoded[col].mode(dropna=True)
-
-        if len(mode_values) > 0:
-            fill_value = mode_values.iloc[0]
-        else:
-            fill_value = "__MISSING__"
+        fill_value = mode_values.iloc[0] if len(mode_values) > 0 else "__MISSING__"
 
         X_train_encoded[col] = X_train_encoded[col].fillna(fill_value)
         X_test_encoded[col] = X_test_encoded[col].fillna(fill_value)
 
-        # Label Encoding, following the TP
         encoder = LabelEncoder()
-        X_train_encoded[col] = encoder.fit_transform(
-            X_train_encoded[col]
-        )
+        X_train_encoded[col] = encoder.fit_transform(X_train_encoded[col])
 
         # Handle categories not seen during training
         mapping = {
@@ -113,142 +134,142 @@ def encode_categorical_data(X_train, X_test, columns):
         )
 
         encoders[col] = encoder
-
-        # Include one extra category for unseen test values
         category_counts.append(len(encoder.classes_) + 1)
 
     return (
         X_train_encoded.astype(int),
         X_test_encoded.astype(int),
         encoders,
-        category_counts
+        category_counts,
     )
+
+
+def train_and_predict_mixed_nb(X_tr, X_te, y_tr, num_cols, cat_cols):
+    gnb = None
+    cnb = None
+    num_imputer = None
+    encoders = {}
+    category_counts = []
+
+    if num_cols:
+        X_tr_num, X_te_num, num_imputer = prepare_numeric_data(X_tr, X_te, num_cols)
+        gnb = GaussianNB()
+        gnb.fit(X_tr_num, y_tr)
+
+    if cat_cols:
+        X_tr_cat, X_te_cat, encoders, category_counts = encode_categorical_data(
+            X_tr, X_te, cat_cols
+        )
+        X_tr_cat_arr = X_tr_cat.to_numpy(dtype=int)
+        X_te_cat_arr = X_te_cat.to_numpy(dtype=int)
+        cnb = CategoricalNB(min_categories=np.array(category_counts))
+        cnb.fit(X_tr_cat_arr, y_tr)
+
+    if gnb is not None and cnb is not None:
+        classes = gnb.classes_
+        jll_num = gnb._joint_log_likelihood(np.asarray(X_te_num, dtype=float))
+        jll_cat = cnb._joint_log_likelihood(X_te_cat_arr)
+        # Both jll_num and jll_cat include log P(Class); subtract it once so P(Class) is not double-counted
+        log_prior = np.log(gnb.class_prior_)
+        combined_jll = jll_num + jll_cat - log_prior
+        log_proba = combined_jll - logsumexp(combined_jll, axis=1, keepdims=True)
+        y_proba = np.exp(log_proba)
+        y_pred = classes[np.argmax(combined_jll, axis=1)]
+    elif gnb is not None:
+        classes = gnb.classes_
+        y_pred = gnb.predict(X_te_num)
+        y_proba = gnb.predict_proba(X_te_num)
+    else:
+        classes = cnb.classes_
+        y_pred = cnb.predict(X_te_cat_arr)
+        y_proba = cnb.predict_proba(X_te_cat_arr)
+
+    return {
+        "gnb": gnb,
+        "cnb": cnb,
+        "num_imputer": num_imputer,
+        "encoders": encoders,
+        "category_counts": category_counts,
+        "classes": classes,
+        "y_pred": y_pred,
+        "y_proba": y_proba,
+    }
 
 
 # --------------------------------------------------
-# 4. Train CategoricalNB
+# 4. Train Naïve Bayes
 # --------------------------------------------------
 
-st.subheader("Categorical Naïve Bayes")
+st.subheader(f"Train {model_mode}")
 
-if st.button("Train CategoricalNB", key="train_categorical_nb"):
-
-    (
-        X_train_cat,
-        X_test_cat,
-        encoders,
-        category_counts
-    ) = encode_categorical_data(
-        X_train,
-        X_test,
-        categorical_cols
+if st.button(f"Train {model_mode}", key="train_mixed_nb"):
+    res = train_and_predict_mixed_nb(
+        X_train, X_test, y_train, numeric_cols, categorical_cols
     )
 
-    nb_model = CategoricalNB(
-        min_categories=np.array(category_counts)
-    )
+    st.session_state["nb_model_mode"] = model_mode
+    st.session_state["nb_gnb_model"] = res["gnb"]
+    st.session_state["nb_cat_model"] = res["cnb"]
+    st.session_state["nb_classes"] = res["classes"]
+    st.session_state["nb_cat_predictions"] = res["y_pred"]
+    st.session_state["nb_cat_probabilities"] = res["y_proba"]
+    st.session_state["nb_cat_encoders"] = res["encoders"]
+    st.session_state["nb_cat_category_counts"] = res["category_counts"]
+    st.session_state["nb_eval_y_test"] = y_test.copy()
 
-    nb_model.fit(X_train_cat, y_train)
-
-    y_pred = nb_model.predict(X_test_cat)
-    y_proba = nb_model.predict_proba(X_test_cat)
-
-    st.session_state["nb_cat_model"] = nb_model
-    st.session_state["nb_cat_X_test"] = X_test_cat
-    st.session_state["nb_cat_y_test"] = y_test
-    st.session_state["nb_cat_predictions"] = y_pred
-    st.session_state["nb_cat_probabilities"] = y_proba
-    st.session_state["nb_cat_encoders"] = encoders
-    st.session_state["nb_cat_category_counts"] = category_counts
-
-    st.success("CategoricalNB trained successfully!")
+    st.success(f"{model_mode} trained successfully!")
 
 
 # --------------------------------------------------
 # 5. Evaluation
 # --------------------------------------------------
 
-if "nb_cat_model" in st.session_state:
+if "nb_classes" in st.session_state and "nb_cat_predictions" in st.session_state:
 
+    eval_y_test = st.session_state.get("nb_eval_y_test", y_test)
     y_pred = st.session_state["nb_cat_predictions"]
     y_proba = st.session_state["nb_cat_probabilities"]
+    classes = st.session_state["nb_classes"]
+    trained_mode = st.session_state.get("nb_model_mode", "Naïve Bayes")
 
-    classes = st.session_state["nb_cat_model"].classes_
+    if len(eval_y_test) != len(y_pred):
+        st.warning("Dataset split changed. Please retrain Naïve Bayes.")
+        st.stop()
 
     st.divider()
-    st.subheader("Model Evaluation")
+    st.subheader(f"Model Evaluation — {trained_mode}")
 
     # Metrics
-    accuracy = accuracy_score(y_test, y_pred)
+    accuracy = accuracy_score(eval_y_test, y_pred)
 
     precision = precision_score(
-        y_test,
+        eval_y_test,
         y_pred,
         average="weighted",
-        zero_division=0
+        zero_division=0,
     )
 
     recall = recall_score(
-        y_test,
+        eval_y_test,
         y_pred,
         average="weighted",
-        zero_division=0
+        zero_division=0,
     )
 
     f1 = f1_score(
-        y_test,
+        eval_y_test,
         y_pred,
         average="weighted",
-        zero_division=0
+        zero_division=0,
     )
 
-    metrics_df = pd.DataFrame({
-        "Mesure": [
-            "Accuracy",
-            "Precision",
-            "Recall",
-            "F1-Score"
-        ],
-        "Valeur": [
-            accuracy,
-            precision,
-            recall,
-            f1
-        ]
-    })
-
-    # Metrics table
-    fig, ax = plt.subplots(figsize=(8, 4))
-
-    ax.axis("tight")
-    ax.axis("off")
-
-    table = ax.table(
-        cellText=metrics_df.values,
-        colLabels=metrics_df.columns,
-        loc="center",
-        cellLoc="center"
+    render_performance_table(
+        accuracy,
+        precision,
+        recall,
+        f1,
+        title=f"Tableau des Mesures de Performance — {trained_mode}",
     )
-
-    table.auto_set_font_size(False)
-    table.set_fontsize(14)
-    table.auto_set_column_width(col=list(range(2)))
-    table.scale(2, 2)
-
-    colors = ["#ADD8E6", "#7AC9F1", "#4BB4FF", "#1E90FF"]
-
-    for i, color in enumerate(colors):
-        for j in range(2):
-            table[(i + 1, j)].set_facecolor(color)
-
-    plt.title(
-        "Tableau des Mesures de Performance Naïve Bayes",
-        fontsize=14,
-        pad=20
-    )
-
-    st.pyplot(fig)
-    plt.close(fig)
 
     # --------------------------------------------------
     # 6. Confusion Matrix
@@ -257,52 +278,48 @@ if "nb_cat_model" in st.session_state:
     st.subheader("Confusion Matrix")
 
     cm = confusion_matrix(
-        y_test,
+        eval_y_test,
         y_pred,
-        labels=classes
+        labels=classes,
     )
 
     fig, ax = plt.subplots(figsize=(7, 5))
 
     cm_display = ConfusionMatrixDisplay(
         confusion_matrix=cm,
-        display_labels=classes
+        display_labels=classes,
     )
 
     cm_display.plot(
         cmap=plt.cm.Blues,
         ax=ax,
-        xticks_rotation=45
+        xticks_rotation=45,
     )
 
-    ax.set_title("Matrice de Confusion - CategoricalNB")
+    ax.set_title(f"Matrice de Confusion - {trained_mode}")
 
     st.pyplot(fig)
     plt.close(fig)
 
-    
     # --------------------------------------------------
     # 7. ROC Curve and AUC (Micro-average)
     # --------------------------------------------------
 
     st.subheader("ROC Curve")
 
-    # Binarize the true labels
     y_test_binarized = label_binarize(
-        y_test,
-        classes=classes
+        eval_y_test,
+        classes=classes,
     )
 
-    # Binary classification: use positive-class probabilities
     if len(classes) == 2:
         y_score = y_proba[:, 1].reshape(-1, 1)
     else:
         y_score = y_proba
 
-    # Calculate one global ROC curve (Micro-average)
     fpr, tpr, _ = roc_curve(
         y_test_binarized.ravel(),
-        y_score.ravel()
+        y_score.ravel(),
     )
 
     roc_auc = auc(fpr, tpr)
@@ -314,37 +331,30 @@ if "nb_cat_model" in st.session_state:
         tpr,
         linewidth=2,
         color="#1E90FF",
-        label=f"CategoricalNB Micro-average (AUC = {roc_auc:.2f})"
+        label=f"{trained_mode} (AUC = {roc_auc:.2f})",
     )
 
-    # Random classifier reference line
     ax.plot(
         [0, 1],
         [0, 1],
         linestyle="--",
         color="gray",
         linewidth=2,
-        label="Random (AUC = 0.50)"
+        label="Random (AUC = 0.50)",
     )
 
-    ax.set_xlabel(
-        "Taux de Faux Positifs (FPR)",
-        fontsize=14
-    )
-
-    ax.set_ylabel(
-        "Taux de Vrais Positifs (TPR)",
-        fontsize=14
-    )
-
-    ax.set_title(
-        "Global ROC Curve - CategoricalNB",
-        fontsize=16
-    )
-
+    ax.set_xlabel("Taux de Faux Positifs (FPR)", fontsize=14)
+    ax.set_ylabel("Taux de Vrais Positifs (TPR)", fontsize=14)
+    ax.set_title(f"Global ROC Curve - {trained_mode}", fontsize=16)
     ax.legend(loc="lower right", fontsize=12)
     ax.grid(True)
 
     st.pyplot(fig)
     plt.close(fig)
 
+render_page_nav(
+    prev_page="pages/5_KNN.py",
+    prev_label="KNN",
+    next_page="pages/7_C45.py",
+    next_label="C4.5",
+)

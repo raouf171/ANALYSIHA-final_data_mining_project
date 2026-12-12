@@ -1,8 +1,14 @@
 
+import os
+import sys
 import streamlit as st
 import pandas as pd
 import numpy as np
 import matplotlib.pyplot as plt
+
+sys.path.append(os.path.dirname(os.path.dirname(__file__)))
+from modules.navigation import render_page_nav
+from modules.performance_table import render_performance_table
 
 from sklearn.tree import DecisionTreeClassifier, plot_tree
 from sklearn.pipeline import Pipeline
@@ -233,7 +239,7 @@ if st.button("Train C4.5 Decision Tree", type="primary"):
         precision = precision_score(
             y_test,
             predictions,
-            average="weigh  ted",
+            average="weighted",
             zero_division=0
         )
 
@@ -329,27 +335,14 @@ if "c45_model" in st.session_state:
         zero_division=0
     )
 
-    metrics_df = pd.DataFrame({
-        "Metric": [
-            "Accuracy",
-            "Precision",
-            "Recall",
-            "F1-Score"
-        ],
-        "Value": [
-            accuracy,
-            precision,
-            recall,
-            f1
-        ]
-    })
-
     st.write(f"Results for depth = {trained_depth}")
 
-    st.dataframe(
-        metrics_df.style.format({"Value": "{:.4f}"}),
-        use_container_width=True,
-        hide_index=True
+    render_performance_table(
+        accuracy,
+        precision,
+        recall,
+        f1,
+        title=f"Tableau des Mesures de Performance — C4.5 (Prof. {trained_depth})",
     )
 
 
@@ -457,40 +450,42 @@ if "c45_model" in st.session_state:
     st.divider()
     st.subheader("Confusion Matrix")
 
-    normalization = st.radio(
-        "Confusion matrix display",
-        options=["Raw counts", "Normalized"],
-        horizontal=True
-    )
+    fig, axes = plt.subplots(1, 2, figsize=(14, 5))
 
-    normalize_option = (
-        "true" if normalization == "Normalized"
-        else None
-    )
-
-    cm = confusion_matrix(
+    # 1. Nombres bruts
+    ConfusionMatrixDisplay.from_estimator(
+        model,
+        X_test,
         y_test,
-        predictions,
         labels=classes,
-        normalize=normalize_option
-    )
-
-    fig, ax = plt.subplots(figsize=(8, 6))
-
-    cm_display = ConfusionMatrixDisplay(
-        confusion_matrix=cm,
-        display_labels=classes
-    )
-
-    cm_display.plot(
-        cmap=plt.cm.Blues,
-        ax=ax,
+        display_labels=classes,
+        cmap="Blues",
+        normalize=None,
         xticks_rotation=45,
-        values_format=".2f" if normalize_option else "d"
+        ax=axes[0]
+    )
+    axes[0].set_title(
+        f"Matrice de Confusion C4.5 (Nombres bruts - Prof. {trained_depth})"
     )
 
-    ax.set_title("Confusion Matrix - C4.5")
+    # 2. Normalisation par ligne
+    ConfusionMatrixDisplay.from_estimator(
+        model,
+        X_test,
+        y_test,
+        labels=classes,
+        display_labels=classes,
+        cmap="Blues",
+        normalize="true",
+        values_format=".2f",
+        xticks_rotation=45,
+        ax=axes[1]
+    )
+    axes[1].set_title(
+        f"Matrice de Confusion C4.5 (Normalisée - Prof. {trained_depth})"
+    )
 
+    plt.tight_layout()
     st.pyplot(fig)
     plt.close(fig)
 
@@ -563,3 +558,10 @@ if "c45_model" in st.session_state:
 
     st.pyplot(fig)
     plt.close(fig)
+
+render_page_nav(
+    prev_page="pages/6_Naive_Bayes.py",
+    prev_label="Naive Bayes",
+    next_page="pages/8_CART.py",
+    next_label="CART",
+)
