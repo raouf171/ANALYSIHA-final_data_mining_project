@@ -224,9 +224,10 @@ def _apply_lowercase_callback():
 lower_report = preview_lowercase_strings(df)
 
 if lower_report["text_columns_count"] > 0:
-    st.header("🔡 Normalisation en minuscules (str → lowercase)")
+    st.header("🔡 Normalisation du texte (minuscules & suppression des espaces en trop)")
     st.caption(
-        "Uniformise les colonnes textuelles et catégorielles (ex. `Alger` → `alger`) pour éviter les doublons de casse."
+        "Uniformise les colonnes textuelles et catégorielles en supprimant les espaces en trop et en convertissant en minuscules "
+        "(ex. `  Alger   Centre ` → `alger centre`) pour éviter les doublons."
     )
 
     applied_lower_report = st.session_state.get("lower_applied_report")

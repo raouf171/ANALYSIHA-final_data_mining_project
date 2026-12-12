@@ -1,6 +1,14 @@
+import re
 from typing import Any, Dict, List, Tuple
 
 import pandas as pd
+
+_MULTI_SPACE_RE = re.compile(r"\s+")
+
+
+def _normalize_text_value(val: str) -> str:
+    """Trim leading/trailing spaces, collapse extra internal spaces, and convert to lowercase."""
+    return _MULTI_SPACE_RE.sub(" ", val.strip()).lower()
 
 
 def _is_text_or_cat_series(series: pd.Series) -> bool:
@@ -14,8 +22,8 @@ def _is_text_or_cat_series(series: pd.Series) -> bool:
 
 def preview_lowercase_strings(df: pd.DataFrame) -> Dict[str, Any]:
     """
-    Inspect all string / object / category columns to see if values are already lowercase
-    and report exactly which values would be modified.
+    Inspect all string / object / category columns to see if values are already
+    normalized (lowercase + no extra spaces) and report which values would be modified.
     """
     columns_report: List[Dict[str, Any]] = []
     total_modified = 0
@@ -35,15 +43,15 @@ def preview_lowercase_strings(df: pd.DataFrame) -> Dict[str, Any]:
             if not isinstance(val, str):
                 continue
             total_non_null += 1
-            lowered = val.lower()
-            if lowered != val:
+            normalized = _normalize_text_value(val)
+            if normalized != val:
                 modified_count += 1
                 if len(samples) < 15:
                     samples.append(
                         {
                             "row": int(idx),
                             "before": val,
-                            "after": lowered,
+                            "after": normalized,
                         }
                     )
 
@@ -68,7 +76,7 @@ def preview_lowercase_strings(df: pd.DataFrame) -> Dict[str, Any]:
 
 
 def apply_lowercase_strings(df: pd.DataFrame) -> Tuple[pd.DataFrame, Dict[str, Any]]:
-    """Convert all string / object / category columns to lowercase and return modified report."""
+    """Trim/collapse extra spaces and convert all string / object / category columns to lowercase."""
     report = preview_lowercase_strings(df)
     cleaned_df = df.copy()
 
@@ -79,12 +87,22 @@ def apply_lowercase_strings(df: pd.DataFrame) -> Tuple[pd.DataFrame, Dict[str, A
 
         series = cleaned_df[col]
         if isinstance(series.dtype, pd.CategoricalDtype):
-            cleaned_df[col] = series.astype("string").str.lower().astype("category")
+            cleaned_df[col] = (
+                series.astype("string")
+                .str.strip()
+                .str.replace(r"\s+", " ", regex=True)
+                .str.lower()
+                .astype("category")
+            )
         elif pd.api.types.is_string_dtype(series.dtype):
-            cleaned_df[col] = series.str.lower()
+            cleaned_df[col] = (
+                series.str.strip()
+                .str.replace(r"\s+", " ", regex=True)
+                .str.lower()
+            )
         else:
             cleaned_df[col] = series.map(
-                lambda v: v.lower() if isinstance(v, str) else v
+                lambda v: _normalize_text_value(v) if isinstance(v, str) else v
             )
 
     return cleaned_df, report

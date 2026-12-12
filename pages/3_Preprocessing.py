@@ -77,131 +77,114 @@ st.info(
 # =====================================
 
 st.header("2. Categorical Encoding")
-
-cat_cols = df.select_dtypes(
-    include=["object", "category", "bool"]
-).columns.tolist()
-
-
-# Normalize categorical text values
-st.subheader("Category Normalization")
-
-st.write(
-    "Standardize categorical text by removing "
-    "extra spaces and converting text to lowercase."
+st.caption(
+    "Choose an encoding method for each categorical column below (optional — KNN, C4.5, and CART "
+    "already encode automatically in their pipelines, and Naïve Bayes works best on unencoded categories)."
 )
 
-text_cat_cols = [
+encoding_cols = [
     col for col in df.columns
     if df[col].dtype == "object"
     or pd.api.types.is_string_dtype(df[col])
     or isinstance(df[col].dtype, pd.CategoricalDtype)
+    or pd.api.types.is_bool_dtype(df[col])
 ]
 
-st.write("Detected text columns:", text_cat_cols)
-
-if text_cat_cols:
-
-    if st.button("Normalize Categorical Values", key="normalize_btn"):
-
-        new_df = st.session_state["df_processed"].copy()
-
-        for col in text_cat_cols:
-            new_df[col] = (
-                new_df[col]
-                .astype("string")
-                .str.strip()
-                .str.lower()
-            )
-
-        st.session_state["df_processed"] = new_df
-
-        st.success("Normalization completed!")
-
-        st.dataframe(new_df.head(10))
-
-else:
-    st.warning("No categorical text columns detected.")
-
-
-
-
-
-    # =====================================
-# CATEGORICAL ENCODING METHODS
-# =====================================
-
-st.subheader("Choose an Encoding Method")
-
-encoding_cols = list(dict.fromkeys(
-    text_cat_cols +
-    df.select_dtypes(include=["bool"]).columns.tolist()
-))
+if st.session_state.get("enc_notice"):
+    st.success(st.session_state["enc_notice"])
+    st.session_state["enc_notice"] = None
 
 if encoding_cols:
+    enc_methods = {}
+    ordinal_orders = {}
 
-    selected_col = st.selectbox(
-        "Select a categorical attribute",
-        encoding_cols,
-        key="encoding_column"
-    )
+    with st.container(border=True):
+        h_cols = st.columns([2.0, 1.0, 2.2, 2.2])
+        h_cols[0].markdown("**Column**")
+        h_cols[1].markdown("**Unique**")
+        h_cols[2].markdown("**Examples**")
+        h_cols[3].markdown("**Encoding Method**")
 
-    encoding_method = st.radio(
-        "Choose encoding method",
-        ["Ordinal Encoding", "One-Hot Encoding"]
-    )
+        for col in encoding_cols:
+            unique_vals = df[col].dropna().unique().tolist()
+            examples_str = ", ".join(str(v) for v in unique_vals[:4])
+            if len(unique_vals) > 4:
+                examples_str += ", …"
 
-    # ORDINAL ENCODING
-    if encoding_method == "Ordinal Encoding":
+            r_cols = st.columns([2.0, 1.0, 2.2, 2.2], vertical_alignment="center")
+            r_cols[0].markdown(f"`{col}`")
+            r_cols[1].markdown(f"{len(unique_vals)}")
+            r_cols[2].caption(examples_str if examples_str else "—")
 
-        st.write("Define the order from lowest to highest.")
+            with r_cols[3]:
+                method = st.selectbox(
+                    f"Method for {col}",
+                    options=[
+                        "None (Keep categorical)",
+                        "Ordinal Encoding",
+                        "One-Hot Encoding",
+                    ],
+                    label_visibility="collapsed",
+                    key=f"enc_method_{col}",
+                )
+                enc_methods[col] = method
 
-        categories = df[selected_col].dropna().unique().tolist()
+            if method == "Ordinal Encoding":
+                ordinal_orders[col] = st.multiselect(
+                    f"Order categories for `{col}` (lowest → highest):",
+                    options=unique_vals,
+                    default=unique_vals,
+                    key=f"enc_order_{col}",
+                )
 
-        ordered_categories = st.multiselect(
-            "Order categories",
-            options=categories,
-            default=categories,
-            key="ordinal_categories"
-        )
-
-        if st.button("Apply Ordinal Encoding"):
-
-            if len(ordered_categories) != len(categories):
-                st.error("Please include every category exactly once.")
-
+        if st.button("Encode", type="primary", key="apply_batch_encoding_btn"):
+            selected_to_encode = {
+                c: m for c, m in enc_methods.items() if m != "None (Keep categorical)"
+            }
+            if not selected_to_encode:
+                st.info("Select an encoding method for at least one column.")
             else:
-                new_df = df.copy()
+                # Validate ordinal orders before modifying
+                validation_error = None
+                for c, m in selected_to_encode.items():
+                    if m == "Ordinal Encoding":
+                        expected_cats = df[c].dropna().unique().tolist()
+                        chosen_cats = ordinal_orders.get(c, [])
+                        if len(chosen_cats) != len(expected_cats):
+                            validation_error = (
+                                f"Column '{c}': please include every category exactly once in the order."
+                            )
+                            break
 
-                mapping = {
-                    category: index
-                    for index, category in enumerate(ordered_categories)
-                }
+                if validation_error:
+                    st.error(validation_error)
+                else:
+                    new_df = st.session_state["df_processed"].copy()
+                    applied_log = []
 
-                new_df[selected_col] = new_df[selected_col].map(mapping)
+                    # Apply Ordinal Encoding first
+                    for c, m in selected_to_encode.items():
+                        if m == "Ordinal Encoding":
+                            mapping = {
+                                cat: idx for idx, cat in enumerate(ordinal_orders[c])
+                            }
+                            new_df[c] = new_df[c].map(mapping)
+                            applied_log.append(f"{c} (Ordinal)")
 
-                st.session_state["df_processed"] = new_df
+                    # Apply One-Hot Encoding
+                    ohe_cols = [
+                        c for c, m in selected_to_encode.items() if m == "One-Hot Encoding"
+                    ]
+                    if ohe_cols:
+                        new_df = pd.get_dummies(new_df, columns=ohe_cols, dtype=int)
+                        for c in ohe_cols:
+                            applied_log.append(f"{c} (One-Hot)")
 
-                st.success("Ordinal Encoding applied!")
-                st.write("Encoding mapping:", mapping)
-
-    # ONE-HOT ENCODING
-    else:
-
-        st.write("Create a separate binary column for each category.")
-
-        if st.button("Apply One-Hot Encoding"):
-
-            new_df = pd.get_dummies(
-                df,
-                columns=[selected_col],
-                dtype=int
-            )
-
-            st.session_state["df_processed"] = new_df
-
-            st.success("One-Hot Encoding applied!")
-
+                    st.session_state["df_processed"] = new_df
+                    st.session_state["enc_notice"] = (
+                        "Encoding applied to: " + ", ".join(applied_log)
+                    )
+                    st.rerun()
 else:
     st.info("No categorical attributes available for encoding.")
 
