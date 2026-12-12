@@ -280,108 +280,71 @@ if "nb_cat_model" in st.session_state:
     st.pyplot(fig)
     plt.close(fig)
 
+    
     # --------------------------------------------------
-    # 7. ROC Curve and AUC
+    # 7. ROC Curve and AUC (Micro-average)
     # --------------------------------------------------
 
     st.subheader("ROC Curve")
 
-    fig, ax = plt.subplots(figsize=(8, 6))
+    # Binarize the true labels
+    y_test_binarized = label_binarize(
+        y_test,
+        classes=classes
+    )
 
+    # Binary classification: use positive-class probabilities
     if len(classes) == 2:
-
-        positive_class = classes[1]
-
-        y_binary = (
-            np.asarray(y_test) == positive_class
-        ).astype(int)
-
-        if len(np.unique(y_binary)) == 2:
-
-            fpr, tpr, thresholds = roc_curve(
-                y_binary,
-                y_proba[:, 1]
-            )
-
-            roc_auc = auc(fpr, tpr)
-
-            ax.plot(
-                fpr,
-                tpr,
-                label=f"Courbe ROC (AUC = {roc_auc:.2f})",
-                color="#4682B4"
-            )
-
-            ax.plot(
-                [0, 1],
-                [0, 1],
-                linestyle="--",
-                color="gray",
-                label="Aléatoire"
-            )
-
-            ax.set_xlabel("Taux de Faux Positifs (FPR)")
-            ax.set_ylabel("Taux de Vrais Positifs (TPR)")
-            ax.set_title("Courbe ROC pour CategoricalNB")
-            ax.legend()
-            ax.grid(True)
-
-            st.pyplot(fig)
-
-        else:
-            st.info(
-                "ROC cannot be calculated because the test set "
-                "contains only one class."
-            )
-
+        y_score = y_proba[:, 1].reshape(-1, 1)
     else:
+        y_score = y_proba
 
-        y_test_binary = label_binarize(
-            y_test,
-            classes=classes
-        )
+    # Calculate one global ROC curve (Micro-average)
+    fpr, tpr, _ = roc_curve(
+        y_test_binarized.ravel(),
+        y_score.ravel()
+    )
 
-        plotted_curves = 0
+    roc_auc = auc(fpr, tpr)
 
-        for i, class_name in enumerate(classes):
+    fig, ax = plt.subplots(figsize=(10, 6))
 
-            if len(np.unique(y_test_binary[:, i])) < 2:
-                continue
+    ax.plot(
+        fpr,
+        tpr,
+        linewidth=2,
+        color="#1E90FF",
+        label=f"CategoricalNB Micro-average (AUC = {roc_auc:.2f})"
+    )
 
-            fpr, tpr, thresholds = roc_curve(
-                y_test_binary[:, i],
-                y_proba[:, i]
-            )
+    # Random classifier reference line
+    ax.plot(
+        [0, 1],
+        [0, 1],
+        linestyle="--",
+        color="gray",
+        linewidth=2,
+        label="Random (AUC = 0.50)"
+    )
 
-            roc_auc = auc(fpr, tpr)
+    ax.set_xlabel(
+        "Taux de Faux Positifs (FPR)",
+        fontsize=14
+    )
 
-            ax.plot(
-                fpr,
-                tpr,
-                label=f"{class_name} (AUC = {roc_auc:.2f})"
-            )
+    ax.set_ylabel(
+        "Taux de Vrais Positifs (TPR)",
+        fontsize=14
+    )
 
-            plotted_curves += 1
+    ax.set_title(
+        "Global ROC Curve - CategoricalNB",
+        fontsize=16
+    )
 
-        if plotted_curves > 0:
+    ax.legend(loc="lower right", fontsize=12)
+    ax.grid(True)
 
-            ax.plot(
-                [0, 1],
-                [0, 1],
-                linestyle="--",
-                color="gray",
-                label="Aléatoire"
-            )
-
-            ax.set_xlabel("Taux de Faux Positifs (FPR)")
-            ax.set_ylabel("Taux de Vrais Positifs (TPR)")
-            ax.set_title("ROC One-vs-Rest - CategoricalNB")
-            ax.legend()
-            ax.grid(True)
-
-            st.pyplot(fig)
-
-        else:
-            st.info("ROC curves cannot be calculated for this test set.")
-
+    st.pyplot(fig)
     plt.close(fig)
+

@@ -233,7 +233,7 @@ if st.button("Train C4.5 Decision Tree", type="primary"):
         precision = precision_score(
             y_test,
             predictions,
-            average="weighted",
+            average="weigh  ted",
             zero_division=0
         )
 
@@ -495,111 +495,71 @@ if "c45_model" in st.session_state:
     plt.close(fig)
 
 
+    
     # --------------------------------------------------
-    # 7.5 ROC Curve and AUC
+    # 7.5 ROC Curve and AUC (Micro-average)
     # --------------------------------------------------
 
     st.divider()
     st.subheader("ROC Curve and AUC")
 
-    fig, ax = plt.subplots(figsize=(8, 6))
+    # Binarize the true labels
+    y_test_binarized = label_binarize(
+        y_test,
+        classes=classes
+    )
 
+    # Binary classification: use positive-class probabilities
     if len(classes) == 2:
-
-        y_binary = (
-            np.asarray(y_test) == classes[1]
-        ).astype(int)
-
-        if len(np.unique(y_binary)) == 2:
-
-            fpr, tpr, thresholds = roc_curve(
-                y_binary,
-                probabilities[:, 1]
-            )
-
-            roc_auc = auc(fpr, tpr)
-
-            ax.plot(
-                fpr,
-                tpr,
-                color="#1E90FF",
-                label=f"ROC (AUC = {roc_auc:.2f})"
-            )
-
-            ax.plot(
-                [0, 1],
-                [0, 1],
-                color="gray",
-                linestyle="--",
-                label="Random"
-            )
-
-            ax.set_title("ROC Curve - C4.5 (Binary)")
-
-            ax.set_xlabel("False Positive Rate (FPR)")
-            ax.set_ylabel("True Positive Rate (TPR)")
-
-            ax.legend(loc="lower right")
-            ax.grid(True)
-
-            st.pyplot(fig)
-
-        else:
-            st.info(
-                "ROC cannot be calculated because the test set "
-                "contains only one class."
-            )
-
+        y_score = probabilities[:, 1].reshape(-1, 1)
     else:
+        y_score = probabilities
 
-        y_binary = label_binarize(
-            y_test,
-            classes=classes
-        )
+    # Calculate one global ROC curve (Micro-average)
+    fpr, tpr, _ = roc_curve(
+        y_test_binarized.ravel(),
+        y_score.ravel()
+    )
 
-        plotted_curves = 0
+    roc_auc = auc(fpr, tpr)
 
-        for i, class_name in enumerate(classes):
+    fig, ax = plt.subplots(figsize=(10, 6))
 
-            if len(np.unique(y_binary[:, i])) < 2:
-                continue
+    ax.plot(
+        fpr,
+        tpr,
+        linewidth=2,
+        color="#1E90FF",
+        label=f"C4.5 Micro-average (AUC = {roc_auc:.2f})"
+    )
 
-            fpr, tpr, thresholds = roc_curve(
-                y_binary[:, i],
-                probabilities[:, i]
-            )
+    # Random classifier reference line
+    ax.plot(
+        [0, 1],
+        [0, 1],
+        linestyle="--",
+        color="gray",
+        linewidth=2,
+        label="Random (AUC = 0.50)"
+    )
 
-            roc_auc = auc(fpr, tpr)
+    ax.set_title(
+        f"Global ROC Curve C4.5 (Depth = {trained_depth})",
+        fontsize=16
+    )
 
-            ax.plot(
-                fpr,
-                tpr,
-                label=f"Class {class_name} (AUC = {roc_auc:.2f})"
-            )
+    ax.set_xlabel(
+        "False Positive Rate (FPR)",
+        fontsize=14
+    )
 
-            plotted_curves += 1
+    ax.set_ylabel(
+        "True Positive Rate (TPR)",
+        fontsize=14
+    )
 
-        if plotted_curves > 0:
+    ax.legend(loc="lower right", fontsize=12)
+    ax.grid(True)
 
-            ax.plot(
-                [0, 1],
-                [0, 1],
-                color="gray",
-                linestyle="--",
-                label="Random"
-            )
-
-            ax.set_title("ROC Curve - C4.5 (Multi-class)")
-
-            ax.set_xlabel("False Positive Rate (FPR)")
-            ax.set_ylabel("True Positive Rate (TPR)")
-
-            ax.legend(loc="lower right")
-            ax.grid(True)
-
-            st.pyplot(fig)
-
-        else:
-            st.info("ROC curves cannot be calculated for this test set.")
-
+    st.pyplot(fig)
     plt.close(fig)

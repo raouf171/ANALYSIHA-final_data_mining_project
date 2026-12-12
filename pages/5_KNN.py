@@ -359,68 +359,78 @@ if "knn_model" in st.session_state:
     plt.close(fig)
 
 
+   
     # ==========================================
-    # 7. ROC CURVE AND AUC
+    # 7. ROC CURVE AND AUC (MICRO-AVERAGE)
     # ==========================================
+
+    from sklearn.preprocessing import label_binarize
 
     st.divider()
     st.subheader("6. ROC Curve and AUC")
 
     y_score = st.session_state["knn_probabilities"]
 
+    # Binarize the true labels
+    y_test_binarized = label_binarize(
+        y_test,
+        classes=classes
+    )
+
+    # Binary classification: keep only the positive-class probabilities
+    if len(classes) == 2:
+        y_score = y_score[:, 1].reshape(-1, 1)
+
+    # Multiclass classification: use all class probabilities
+    # Calculate one global ROC curve (Micro-average)
+    fpr, tpr, _ = roc_curve(
+        y_test_binarized.ravel(),
+        y_score.ravel()
+    )
+
+    roc_auc = auc(fpr, tpr)
+
     fig, ax = plt.subplots(figsize=(10, 6))
 
-    if len(classes) == 2:
+    ax.plot(
+        fpr,
+        tpr,
+        linewidth=2,
+        color="#1E90FF",
+        label=f"KNN Micro-average (AUC = {roc_auc:.2f})"
+    )
 
-        # Binary classification
-        y_binary = (
-            np.asarray(y_test) == classes[1]
-        ).astype(int)
+    # Random classifier reference line
+    ax.plot(
+        [0, 1],
+        [0, 1],
+        linestyle="--",
+        color="gray",
+        linewidth=2,
+        label="Random (AUC = 0.50)"
+    )
 
-        fpr, tpr, thresholds = roc_curve(
-            y_binary,
-            y_score[:, 1]
-        )
+    ax.set_title(
+        f"Global ROC Curve KNN (k={st.session_state['knn_best_k']})",
+        fontsize=16
+    )
 
-        roc_auc = auc(fpr, tpr)
+    ax.set_xlabel(
+        "Taux de Faux Positifs (FPR)",
+        fontsize=14
+    )
 
-        ax.plot(
-            fpr,
-            tpr,
-            linewidth=2,
-            color="#1E90FF",
-            label=f"Class {classes[1]} (AUC = {roc_auc:.2f})"
-        )
+    ax.set_ylabel(
+        "Taux de Vrais Positifs (TPR)",
+        fontsize=14
+    )
 
-    else:
+    ax.legend(loc="lower right", fontsize=12)
+    ax.grid(True)
 
-        # Multiclass classification: One-vs-Rest
-        from sklearn.preprocessing import label_binarize
+    st.pyplot(fig)
+    plt.close(fig)
 
-        y_test_binary = label_binarize(
-            y_test,
-            classes=classes
-        )
-
-        for i, class_name in enumerate(classes):
-
-            # A class needs positive and negative test examples
-            if len(np.unique(y_test_binary[:, i])) < 2:
-                continue
-
-            fpr, tpr, thresholds = roc_curve(
-                y_test_binary[:, i],
-                y_score[:, i]
-            )
-
-            roc_auc = auc(fpr, tpr)
-
-            ax.plot(
-                fpr,
-                tpr,
-                linewidth=2,
-                label=f"Class {class_name} (AUC = {roc_auc:.2f})"
-            )
 
     # Random classifier reference line
     ax.plot(
